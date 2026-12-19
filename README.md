@@ -1,0 +1,241 @@
+# ha-workshop-panel
+
+<!-- ha-marketplace:exclude-start -->
+[![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
+[![HACS Validation](https://github.com/juju35/ha-workshop-panel/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-workshop-panel/actions/workflows/hacs.yml)
+[![Validate](https://github.com/juju35/ha-workshop-panel/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-workshop-panel/actions/workflows/validate.yml)
+[![Lint](https://github.com/juju35/ha-workshop-panel/actions/workflows/lint.yml/badge.svg)](https://github.com/juju35/ha-workshop-panel/actions/workflows/lint.yml)
+[![Release](https://img.shields.io/github/v/release/juju35/ha-workshop-panel)](https://github.com/juju35/ha-workshop-panel/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-workshop-panel/blob/main/LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
+
+<p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/custom_components/workshop/brand/icon.png" alt="Workshop" width="120"></p>
+
+<p align="center">
+  <a href="https://bambulab.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/bambu_lab.png" alt="Bambu Lab" height="48"></a>&nbsp;&nbsp;
+  <a href="https://octoprint.org"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/octoprint.png" alt="OctoPrint" height="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/Arksine/moonraker"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/moonraker.png" alt="Moonraker" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.prusa3d.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/prusalink.png" alt="PrusaLink" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.creality.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/creality.png" alt="Creality" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.snapmaker.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/snapmaker.png" alt="Snapmaker" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.elegoo.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/elegoo.png" alt="Elegoo" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.anycubic.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/anycubic.png" alt="Anycubic" height="48"></a>&nbsp;&nbsp;
+  <a href="https://www.dremel.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/dremel.png" alt="Dremel" height="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/Donkie/Spoolman"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/spoolman.png" alt="Spoolman" height="48"></a>&nbsp;&nbsp;
+  <a href="https://github.com/cgradl/filament-manager"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/filament_manager.png" alt="Filament Manager" height="48"></a>
+</p>
+
+A Home Assistant integration with a **sidebar panel for the maker's workshop**: 3D printers, resin printers, lasers, CNC routers, filament dryers and extractors on one page — what runs and when it ends, the spools loaded in each machine and the stock, today's jobs, what each job cost, the upkeep each machine needs, and notifications and automations around them (plug off once cooled down, extraction with the laser).
+
+Machines of the integrations you already use are **found by themselves** (Bambu Lab, OctoPrint, Klipper through Moonraker, PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel, xTool); any other machine — a diode laser on a smart plug, a CNC, a dryer — is **built from its entities** in the Settings tab. Each machine is drawn as itself: the 3D printers with the drawings of [ha-3d-printer-card](https://github.com/juju35/ha-3d-printer-card), the resin printers, lasers, CNC, dryers and extractors by brand and model, animated while they work.
+
+[![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-workshop-panel&category=integration)
+
+| Workshop | Machines |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/workshop.png" alt="Workshop tab" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/machines.png" alt="Machines tab" width="420"> |
+
+## Features
+
+### Illustrated top bar
+The workshop on its bench: a pegboard with its tools, a shelf of the spools loaded in the machines, and the machines themselves, each with its status light, animated while they work (the toolhead travels, the laser beam pulses, the spindle turns, heat rises from the dryer). The title carries a status pill (machines running, or alerts) and up to three chips of the machines at work, errors first. Scrolling folds the bar into a compact sticky bar whose tabs become round icon pills; on a phone the scene leaves room for the title.
+
+### Workshop tab
+- Key numbers: machines, running, spools, low stock.
+- Alerts: a machine in error or failed, an upkeep task overdue — one click opens it.
+- **The bench**: every machine as a tile grouped by kind (3D printing, resin, laser, CNC, dryer, extraction), filtered by kind; pick one to show it in full.
+- **Running**: the machines at work sorted by the nearest end — the first in full (camera or drawing, job, progress, end, layers, temperatures, power, cost so far, pause / resume / stop, light, plug), the others as compact rows.
+- **Today**: a timeline per machine of the jobs done, failed and running, with the « now » line.
+- **Loaded materials**: the units of a machine (AMS, AMS lite, CFS, ACE…) with their temperature, humidity and spools (colour, material, what is left, the one in use), and the spools running low.
+
+### Machines tab
+The machines by kind on the left; on the right the chosen one in full, its commands, its integration, model, machine hours, jobs and the entity behind each role.
+
+### Materials tab
+Every spool, loaded in a machine or in stock (Spoolman, Filament Manager), filtered by source, material, colour or a search, with what is left and where it is.
+
+### History & costs tab
+Totals of today, 7 days, 30 days or this month (jobs, success rate, machine time, material, energy, cost), the last 24 hours of the machines' temperatures, humidity and power from the recorder, and the jobs with their duration, material, cost and result. A job goes on through a warning (an HMS about the AMS humidity) or a short loss of connection, and the time Home Assistant was stopped is not counted.
+
+### Upkeep tab
+Upkeep tasks per machine, due after hours of use, a number of jobs or days: how far each is, overdue / soon / up to date, marked done in one click. A new machine gets the usual tasks of its kind (lubricate the rails, clean the plate, replace the FEP film, clean the laser lens, check the spindle brushes, replace the carbon filter…); add your own.
+
+### Settings tab
+The machines found (shown or hidden, renamed, another kind, brand, model or drawing, the entity of a role), machines added from their entities, the material sources, the prices, the notifications, the automations and the display options.
+
+### Sidebar badge
+The sidebar item shows the number of alerts (red), else of machines running.
+
+## Supported integrations
+
+| Integration | What the panel reads |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/bambu_lab.png" alt="" width="16"> [Bambu Lab](https://github.com/greghesp/ha-bambulab) | Printer, AMS units and their trays, camera, light, pause / resume / stop |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/octoprint.png" alt="" width="16"> [OctoPrint](https://www.home-assistant.io/integrations/octoprint/) | Printer state, job, progress, temperatures, camera |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/moonraker.png" alt="" width="16"> [Moonraker](https://github.com/marcolivierarsenault/moonraker-home-assistant) (Klipper) | Printer state, job, progress, temperatures, buttons |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/prusalink.png" alt="" width="16"> [PrusaLink](https://www.home-assistant.io/integrations/prusalink/) | Printer state, job, progress, temperatures |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/creality.png" alt="" width="16"> [Creality](https://github.com/3dg1luk43/ha_creality_ws) | Printer, CFS slots, temperatures, light |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/snapmaker.png" alt="" width="16"> Snapmaker ([U1](https://github.com/kbaker827/ha-snapmaker-u1), [2.0 / J1 / Artisan](https://github.com/conallob/homeassistant-snapmaker)) | Printer state, job, progress, temperatures |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/elegoo.png" alt="" width="16"> [Elegoo](https://github.com/danielcherubini/elegoo-homeassistant) | FDM and resin printers (a Saturn, Mars or Jupiter is a resin printer) |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/anycubic.png" alt="" width="16"> [Anycubic](https://github.com/WaresWichall/hass-anycubic_cloud) | Printers and ACE slots |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/dremel.png" alt="" width="16"> [Dremel 3D Printer](https://www.home-assistant.io/integrations/dremel_3d_printer/) | Printer state, job, progress, temperatures |
+| [xTool](https://github.com/jmassardo/xtool-hcas) | Laser state |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/spoolman.png" alt="" width="16"> [Spoolman](https://github.com/Disane87/spoolman-homeassistant) | Spools in stock: name, vendor, material, colour, what is left, price, location |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/filament_manager.png" alt="" width="16"> [Filament Manager](https://github.com/cgradl/filament-manager) | Spools of its `spools` lists |
+| Any other entity | A machine added in Settings: status, progress, time left, temperatures, power, energy, plug, light, camera, running binary sensor |
+
+## Prerequisites
+
+- Home Assistant 2024.12 or newer
+- The integrations of your machines (above); smart plugs with a power sensor for the machines that have none, to know when they work and what they use
+- A notify action for the notifications: the [Companion app](https://companion.home-assistant.io/) (`notify.mobile_app_…`) or a notify group
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+### Via the Marketplace (recommended)
+
+Click the button below to add the repository directly:
+
+[![Add to the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-workshop-panel&category=integration)
+
+Then click **Install** and restart Home Assistant.
+
+Or manually:
+
+1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
+2. Add `https://github.com/juju35/ha-workshop-panel` — Type: **Integration**
+3. Open **Workshop** and click **Install**
+4. Restart Home Assistant
+
+Then **Settings → Devices & services → Add integration → Workshop**: the **Workshop** panel appears in the sidebar of the administrators.
+
+### Manual
+
+Copy `custom_components/workshop/` from the [latest release](https://github.com/juju35/ha-workshop-panel/releases/latest) to `/config/custom_components/workshop/`, then restart Home Assistant and add the integration.
+<!-- ha-marketplace:exclude-end -->
+
+## Configuration
+Everything is set in the panel's **Settings** tab (stored in the integration's options).
+
+| Setting | Default | What it does |
+|---|---|---|
+| Material sources | AMS, Spoolman, Filament Manager | Where spools are read from |
+| Electricity (per kWh) | 0.25 | Energy part of a job's cost |
+| Filament by default (per kg) | 20 | Material part, when the spool has no price |
+| Resin by default (per litre) | 30 | Material part of a resin job (its material in ml) |
+| Machine wear (per hour) | 0.30 | Wear part, per hour of a machine (not dryers and extractors) |
+| Notification service | — | e.g. `notify.mobile_app_phone`; empty: no notification |
+| End of a job / Errors / Spool running low | on | What is notified (end with a camera picture) |
+| Low stock under (g) | 100 | Threshold of a low spool |
+| Turn the plug off after cooling down | off | Once a job ended, after the delay and with the nozzle under the temperature |
+| Nozzle under (°C) / After the end (min) | 50 / 10 | When the plug is turned off |
+| Extractors with the laser and enclosed prints | off | Runs the extractors while a laser (or a machine marked « run the extractors ») works |
+| Stop after (min) | 5 | Extraction after the end |
+| Illustrated top bar | shown | Shown, hidden |
+| Badge in the sidebar | on | Count on the sidebar item |
+
+Per machine (Edit): name, kind, brand, model, drawing (automatic from brand and model, or chosen), « running above » power threshold, turn the plug off after cooling down, run the extractors while it works, and the entity of each role.
+
+### Entities
+| Entity | State | Attributes |
+|---|---|---|
+| `sensor.workshop_machines_running` | Machines running | `machines` (names), `badge` |
+| `sensor.workshop_alerts` | Alerts | `alerts` |
+| `sensor.workshop_low_stock_spools` | Spools under the low-stock threshold | |
+| `sensor.workshop_cost_this_month` | Cost of this month's jobs (currency of Home Assistant) | |
+
+### Diagnostics
+The diagnostics list the machines found (kind, integration, model, the roles found), the counts of jobs and tasks, and the options without the notification service.
+
+## Screenshots
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/workshop.png" alt="Workshop" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/workshop-dark.png" alt="Workshop, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/machines.png" alt="Machines" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/machines-dark.png" alt="Machines, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/materials.png" alt="Materials" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/materials-dark.png" alt="Materials, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/history.png" alt="History and costs" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/history-dark.png" alt="History and costs, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/upkeep.png" alt="Upkeep" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/upkeep-dark.png" alt="Upkeep, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/settings.png" alt="Settings" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/settings-dark.png" alt="Settings, dark" width="400"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/phone.png" alt="Phone" width="240"> | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/phone-dark.png" alt="Phone, dark" width="240"> |
+
+### Animations
+The top bar while the machines work: the printers' toolheads travel, the laser beam pulses, heat rises from the dryer, the extractor's fan turns.
+
+<img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/header-animated.gif" alt="Animated top bar" width="640">
+<img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/screenshots/header-animated-dark.gif" alt="Animated top bar, dark" width="640">
+
+## How it works
+- **Finding machines**: every device of a known integration is a machine (its sub-devices, such as AMS units, are joined to it); the role of each of its entities (status, progress, time left, temperatures, light, camera, buttons…) is recognised from its entity id, translation key or name. A machine added by hand names its entities.
+- **State**: the status entity of the machine (printing, paused, finished, failed…) — an error sensor while it still works is an alert, not the end of the job — else its running binary sensor, else its power (« running above » threshold), else its progress.
+- **Jobs**: a job opens when a machine starts and closes when it stops (finished, failed or cancelled; under a minute it is ignored). Its energy comes from the machine's energy sensor, else from its power over time; its material from the machine's weight sensor. Its cost is material + energy + wear, with the prices of Settings (or the price of the Spoolman spool). Jobs, machine hours and upkeep tasks are kept in Home Assistant's storage (`.storage/workshop.data`), the last 500 jobs.
+- **Upkeep**: each task counts hours of use, jobs or days since it was last done; at 80 % it is « soon », at 100 % « overdue » (an alert).
+- Everything is evaluated every 30 seconds and at each change of the machines' entities; the panel follows it live (WebSocket).
+
+To debug:
+
+```yaml
+logger:
+  logs:
+    custom_components.workshop: debug
+```
+
+## Development
+
+```bash
+npm ci && node scripts/build-frontend.mjs   # assembles the panel from src/workshop-panel/ (not committed)
+node --test test/*.test.mjs                 # panel tests
+pip install -r requirements_test.txt && pytest
+```
+
+The panel is made of ES modules in `src/workshop-panel/`, assembled into `custom_components/workshop/frontend/workshop-panel.js` by `scripts/build-frontend.mjs`. Finding the machines (`machines.py`), the materials (`materials.py`) and the jobs, costs and upkeep (`history.py`) are plain Python, tested with Home Assistant's test harness.
+
+The screenshots are rendered by `python scripts/screenshots.py` (Playwright, mock data, light and dark); the **Screenshots** workflow commits them to pull requests.
+
+### Releasing
+
+1. Bump the version in `custom_components/workshop/manifest.json`, `custom_components/workshop/const.py` (`VERSION`) and `src/workshop-panel/constants.js` (`WORKSHOP_PANEL_VERSION`), and add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-workshop-panel/blob/main/CHANGELOG.md)
+2. Merge a `feat` or `fix` pull request: the **Release** workflow creates the tag and the release with the changelog as notes (other bumps: `gh workflow run release.yml`)
+
+## Translations
+
+The integration, its notifications and the panel follow the language of Home Assistant (the panel and the notifications use the European Portuguese texts for pt-BR):
+
+| Language | Code |
+|---|---|
+| Français | `fr` |
+| English | `en` |
+| Deutsch | `de` |
+| Español | `es` |
+| Italiano | `it` |
+| Nederlands | `nl` |
+| Português (Portugal) | `pt` |
+| Polski | `pl` |
+| Српски | `sr` |
+| Srpski (latinica) | `sr-Latn` |
+| Română | `ro` |
+| Dansk | `da` |
+| Svenska | `sv` |
+| Български | `bg` |
+| Русский | `ru` |
+| Українська | `uk` |
+| Magyar | `hu` |
+| Slovenčina | `sk` |
+| Čeština | `cs` |
+| Slovenščina | `sl` |
+| Latviešu | `lv` |
+| Ελληνικά | `el` |
+
+Contributions for additional languages are welcome!
+
+## License
+
+[MIT](https://github.com/juju35/ha-workshop-panel/blob/main/LICENSE)
+
+## Support
+
+If you find this project useful, you can support its development:
+
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
