@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 - 2026-12-19
+
+### Features
+- Bambu Lab H2C: both nozzles (temperature, diameter, filament), the Hotend Rack heads and their hours, AMS temperature, humidity and drying status.
+- Opt-in nozzle checks that follow each Hotend Rack head's own hours, even when it moves between slots, and one-click filter, cutter and AMS desiccant reminders.
+- History: today, rolling 24 hours, 7 days, 30 days and this month apply to the totals, the jobs, the charts and the Bambu Lab cached files (kept apart from billed jobs).
+- Live camera playback on request (« Live » button), snapshots otherwise; compact layout for a single machine.
+
+### Fixes
+- Exclude Bambu Lab's Filament Manager, Filament Inventory and Hotend Rack devices from machines and spools; use the measured AMS temperature, not the drying target.
+- Match loaded Bambu spools to inventory only on a unique RFID tag, count each spool once (also when two sources list it) and separate AMS, external holders and empty spools in the materials filters.
+- Preserve zero weights, read Bambu capacities and percentages; an empty spool leaves the low-stock list but is still notified.
+- Keep the header from intercepting clicks; keep controls, form edits, scroll position and the camera across live updates.
+
+### Performance
+- Charts from five-minute (up to 24 h) or hourly recorder statistics, cached per period, with shared requests, late replies ignored and a 12-second limit; sensors without statistics are read from their raw history in a separate request.
+
 ## 1.1.1 - 2026-12-19
 
 ### Fixes
