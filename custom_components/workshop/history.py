@@ -76,6 +76,10 @@ class Tracker:
             return self._close(mid, job, state, machine, energy_kwh, weight, since)
         if job is not None:
             job.pop("offline_since", None)
+            if not machine.get("cancelled"):
+                job.pop("old_code", None)
+            elif not job.get("old_code"):  # told for a few seconds only, sometimes before the job is over
+                job["cancelled"] = True
         if active and last and last["state"] in k.ACTIVE_STATES:
             prev = dt_util.parse_datetime(last["at"])
             gap = 0.0 if prev is None else min(max(0.0, (now - prev).total_seconds()), k.MAX_GAP_S)
@@ -92,6 +96,8 @@ class Tracker:
                 "energy_start": energy_kwh,
                 "energy_kwh": None if energy_kwh is not None else 0.0,
             }
+            if machine.get("cancelled"):  # still the code of the job before
+                job["old_code"] = True
             self.data["open"][mid] = job
             return None
         if job is not None and active:
@@ -131,8 +137,11 @@ class Tracker:
         start = dt_util.parse_datetime(job["start"]) or end
         job["end"] = end.isoformat()
         job["duration_s"] = round((end - start).total_seconds())
+        old_code = job.pop("old_code", False)
         job["result"] = (
-            "failed"
+            "cancelled"
+            if job.pop("cancelled", False) or (machine.get("cancelled") and not old_code)
+            else "failed"
             if state in (k.STATE_FAILED, k.STATE_ERROR)
             else "finished"
             if state == k.STATE_FINISHED or (machine.get("progress") or 0) >= 99
@@ -253,12 +262,14 @@ def mark_done(task: dict[str, Any], data: dict[str, Any], now: datetime, head_ho
 
 def period_stats(jobs: list[dict[str, Any]], since: datetime) -> dict[str, Any]:
     chosen = [j for j in jobs if (dt_util.parse_datetime(j.get("end") or "") or since) >= since]
-    done = [j for j in chosen if j.get("result") == "finished"]
+    finished = len([j for j in chosen if j.get("result") == "finished"])
+    failed = len([j for j in chosen if j.get("result") == "failed"])
+    ended = finished + failed  # a job stopped by the user is neither a success nor a failure
     return {
         "jobs": len(chosen),
-        "finished": len(done),
-        "failed": len([j for j in chosen if j.get("result") == "failed"]),
-        "success_rate": round(100 * len(done) / len(chosen)) if chosen else None,
+        "finished": finished,
+        "failed": failed,
+        "success_rate": round(100 * finished / ended) if ended else None,
         "hours": round(sum(j.get("duration_s") or 0 for j in chosen) / 3600, 2),
         "material_g": round(sum(j.get("material_g") or 0 for j in chosen), 1),
         "energy_kwh": round(sum(j.get("energy_kwh") or 0 for j in chosen), 3),

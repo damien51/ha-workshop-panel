@@ -155,3 +155,40 @@ def test_period_stats() -> None:
     ]
     stats = period_stats(jobs, NOW - timedelta(days=1))
     assert stats["jobs"] == 2 and stats["success_rate"] == 50 and stats["cost"] == 1.5
+
+
+def test_a_cancelled_job_is_neither_a_success_nor_a_failure() -> None:
+    jobs = [{"end": NOW.isoformat(), "result": result} for result in ("finished", "finished", "failed", "cancelled")]
+    stats = period_stats(jobs, NOW - timedelta(days=1))
+    assert (stats["jobs"], stats["finished"], stats["failed"], stats["success_rate"]) == (4, 2, 1, 67)
+    assert period_stats(jobs[-1:], NOW - timedelta(days=1))["success_rate"] is None
+
+
+def test_a_job_stopped_by_the_user_is_cancelled_even_with_a_failed_status() -> None:
+    """Bambu Lab tells the cancellation for a few seconds, before or with a status that says failed."""
+    for told_while_running in (True, False):
+        data: dict = {}
+        tracker = Tracker(data)
+        _every_30s(tracker, _view("running", cancelled=False), NOW, 10)
+        if told_while_running:
+            tracker.update(_view("running", cancelled=True), None, None, NOW + timedelta(minutes=11))
+        view = _view("failed", cancelled=not told_while_running)
+        job = tracker.update(view, None, None, NOW + timedelta(minutes=12))
+        assert job is not None and job["result"] == "cancelled" and "cancelled" not in job
+        _every_30s(tracker, _view("running", cancelled=False), NOW + timedelta(hours=1), 10)
+        job = tracker.update(_view("failed", cancelled=False), None, None, NOW + timedelta(hours=2))
+        assert job is not None and job["result"] == "failed"
+
+
+def test_a_code_left_by_the_job_before_does_not_cancel_the_next_one() -> None:
+    """The printer can still tell the last cancellation when the next job starts."""
+    data: dict = {}
+    tracker = Tracker(data)
+    _every_30s(tracker, _view("running", cancelled=True), NOW, 3)
+    _every_30s(tracker, _view("running", cancelled=False), NOW + timedelta(minutes=2), 10)
+    job = tracker.update(_view("finished", cancelled=False), None, None, NOW + timedelta(minutes=12))
+    assert job is not None and job["result"] == "finished"
+    _every_30s(tracker, _view("running", cancelled=True), NOW + timedelta(hours=1), 3)
+    _every_30s(tracker, _view("running", cancelled=False), NOW + timedelta(hours=1, minutes=2), 10)
+    job = tracker.update(_view("failed", cancelled=False), None, None, NOW + timedelta(hours=1, minutes=12))
+    assert job is not None and job["result"] == "failed"
