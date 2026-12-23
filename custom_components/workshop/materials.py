@@ -13,6 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from .machines import Machine, finite, minutes, number
 
 TagIndex = dict[str, int | None]
+AMS_HT_FIRST = 128  # Bambu Lab numbers the AMS from 1 and the AMS HT from 128
 
 
 def _tag(value: Any) -> str:
@@ -64,6 +65,12 @@ def tray(state: State) -> dict[str, Any] | None:
         "active": bool(a.get("active") or a.get("in_use") or a.get("in_extruder")),
         "empty": empty,
     }
+
+
+def _ams_order(unit: dict[str, Any]) -> tuple[int, int]:
+    """The AMS by number, then the AMS HT, then the units named by the user and the external spool."""
+    match = re.fullmatch(r"AMS (HT )?(\d+)", unit["name"] or "")
+    return (1 if match[1] else 0, int(match[2])) if match else (2, 0)
 
 
 def loaded_units(hass: HomeAssistant, machine: Machine) -> list[dict[str, Any]]:
@@ -128,7 +135,8 @@ def loaded_units(hass: HomeAssistant, machine: Machine) -> list[dict[str, Any]]:
                 and machine.integration == "bambu_lab"
                 and (match := re.search(r"(?:^|_)AMS_(\d+)$", name or "", re.IGNORECASE))
             ):
-                name = f"AMS {match[1]}"
+                index = int(match[1])
+                name = f"AMS {index}" if index < AMS_HT_FIRST else f"AMS HT {index - AMS_HT_FIRST + 1}"
             unit = {"name": name, "temperature": temperature, "humidity": humidity, "slots": slots}
             unit["sensors"] = sensors
             if "active" in drying:
@@ -137,7 +145,7 @@ def loaded_units(hass: HomeAssistant, machine: Machine) -> list[dict[str, Any]]:
                 unit["drying"] = drying
             units.append(unit)
     if machine.integration == "bambu_lab":
-        units.sort(key=lambda u: int(m[1]) if (m := re.fullmatch(r"AMS (\d+)", u["name"] or "")) else 10000)
+        units.sort(key=_ams_order)
     return units
 
 

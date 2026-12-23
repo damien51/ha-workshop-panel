@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- Name the AMS HT of a Bambu Lab printer « AMS HT 1 », « AMS HT 2 »… instead of their internal numbers (« AMS 128 », « AMS 129 »). A name given in Home Assistant is kept.
+
 ## 1.7.1 - 2026-12-22
 
 ### Fixes

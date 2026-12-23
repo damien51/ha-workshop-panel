@@ -50,6 +50,36 @@ async def test_ams_units(hass: HomeAssistant) -> None:
     assert slot["color"] == "#16A34A" and slot["material"] == "PLA" and slot["remain_pct"] == 40 and slot["active"]
 
 
+async def test_ams_ht_names(hass: HomeAssistant) -> None:
+    """Bambu Lab numbers the AMS HT from 128: they are shown from 1, after the AMS, unless the user named them."""
+    entry = MockConfigEntry(domain="bambu_lab")
+    entry.add_to_hass(hass)
+    devs = dr.async_get(hass)
+    reg = er.async_get(hass)
+    printer = devs.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("bambu_lab", "p")}, name="H2C", model="H2C"
+    )
+    reg.async_get_or_create("sensor", "bambu_lab", "s", suggested_object_id="h2c_print_status", device_id=printer.id)
+    devices = {}
+    for number in (129, 128, 2, 1):
+        name = f"H2C_SN_AMS_{number}"
+        ams = devs.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("bambu_lab", name)}, name=name, model="AMS HT"
+        )
+        devices[number] = devs.async_update_device(ams.id, via_device_id=printer.id)
+        reg.async_get_or_create(
+            "sensor", "bambu_lab", name, suggested_object_id=name, device_id=ams.id, translation_key="tray"
+        )
+        hass.states.async_set(f"sensor.{name.lower()}", "PLA", {"type": "PLA", "color": "#eeeeee"})
+    (machine,) = all_machines(hass, {})
+    units = loaded_units(hass, machine)
+    assert [u["name"] for u in units] == ["AMS 1", "AMS 2", "AMS HT 1", "AMS HT 2"]
+    assert units[2]["slots"][0]["entity_id"] == "sensor.h2c_sn_ams_128"  # only the name shown changes
+
+    devs.async_update_device(devices[128].id, name_by_user="Dryer_AMS_128")
+    assert [u["name"] for u in loaded_units(hass, machine)] == ["AMS 1", "AMS 2", "AMS HT 2", "Dryer_AMS_128"]
+
+
 async def test_stock(hass: HomeAssistant) -> None:
     reg = er.async_get(hass)
     reg.async_get_or_create("sensor", "spoolman", "1", suggested_object_id="spoolman_spool_1")
