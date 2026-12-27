@@ -371,7 +371,37 @@ STOCK = [
         "location": "Dryer",
         "pct": 100,
     },
+    {
+        "source": "spooltracker",
+        "entity_id": "sensor.spooltracker_available_spools",
+        "name": "PLA - Green",
+        "vendor": "",
+        "material": "PLA",
+        "color": "#16a34a",
+        "remaining_g": 396,
+        "initial_g": 1000,
+        "price": None,
+        "location": "P1S workshop",
+        "on_machine": True,
+        "pct": 40,
+    },
+    {
+        "source": "spooltracker",
+        "entity_id": "sensor.spooltracker_available_spools",
+        "name": "PETG - Orange",
+        "vendor": "",
+        "material": "PETG",
+        "color": "#f77f00",
+        "remaining_g": 720,
+        "initial_g": None,
+        "price": None,
+        "location": "",
+        "on_machine": False,
+        "pct": None,
+    },
 ]
+# SpoolTracker's loaded spool, matched to its slot of the AMS
+AMS[0]["slots"][3].update(stock_index=5, grams=396)
 
 
 def job(i, machine_id, name, start, end, result, grams, kwh, cost):
@@ -498,7 +528,7 @@ VIEW = {
         "extractor_delay": 5,
         "hide_header": "off",
         "badge": True,
-        "sources": ["ams", "spoolman", "filament_manager"],
+        "sources": ["ams", "spoolman", "filament_manager", "spooltracker"],
     },
     "machine_settings": {},
     "machines": MACHINES,
@@ -597,8 +627,8 @@ def open_panel(browser, theme: str, tab: str, width: int = WIDTH, view: dict | N
     page = browser.new_page(
         viewport={"width": width, "height": 900}, device_scale_factor=1, timezone_id="UTC", locale="en-GB"
     )
-    page.add_init_script(FREEZE % {"now": NOW})
     page.set_content(PAGE % {"width": width})
+    page.evaluate(FREEZE % {"now": NOW})  # not an init script: set_content() does not navigate, so it would never run
     vars_ = ";".join(f"{k}:{v}" for k, v in THEMES[theme].items())
     page.evaluate(f"document.body.setAttribute('style', '{vars_}')")
     page.add_script_tag(content=PANEL_JS)

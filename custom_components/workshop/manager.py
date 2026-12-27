@@ -43,7 +43,7 @@ from .machines import (
     says_nothing,
     snapshot,
 )
-from .materials import TagIndex, job_kg_price, kg_price, link_trays, loaded_units, low_stock, stock
+from .materials import TagIndex, job_kg_price, kg_price, link_spooltracker, link_trays, loaded_units, low_stock, stock
 from .texts import notify_text
 
 _LOGGER = logging.getLogger(__name__)
@@ -161,6 +161,7 @@ class WorkshopManager:
             views.append(view)
         if tags:  # before the costs, which follow the spools in use
             link_trays(self.hass, views, stock_rows, tags)
+        link_spooltracker(views, stock_rows)
         changed = False
         for machine, view in zip(self.machines, views, strict=True):
             energy = energy_kwh(self.hass.states.get(machine.entities.get("energy", "")))
@@ -404,6 +405,11 @@ class WorkshopManager:
         for row in rows:
             identity = row.get("spool_id") or row["name"]
             key = f"{row['source']}:{row['entity_id']}:{identity}"
+            # Before 1.8.0 SpoolTracker's spools were Filament Manager's: do not tell them again.
+            if row["source"] == "spooltracker" and (
+                told := sent.pop(f"filament_manager:{key.partition(':')[2]}", None)
+            ):
+                sent.setdefault(key, told)
             # An empty spool is not "low" in the panel, but it still deserves a notification.
             grams = row["remaining_g"]
             if grams is None or grams >= low:

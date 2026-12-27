@@ -1,4 +1,4 @@
-"""Loaded spools (AMS trays) and the stock of Spoolman and Filament Manager."""
+"""Loaded spools (AMS trays) and the stock of Spoolman, Filament Manager and SpoolTracker."""
 
 from __future__ import annotations
 
@@ -9,7 +9,17 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.workshop.machines import Machine, all_machines
-from custom_components.workshop.materials import _color, kg_price, link_trays, loaded_units, low_stock, stock
+from custom_components.workshop.materials import (
+    _base_material,
+    _color,
+    _preset_gap,
+    kg_price,
+    link_spooltracker,
+    link_trays,
+    loaded_units,
+    low_stock,
+    stock,
+)
 
 
 def _bambu_units(hass: HomeAssistant, units: list[tuple[str, str | None]]) -> tuple[Machine, dict[str, str]]:
@@ -245,3 +255,168 @@ async def test_a_spool_listed_by_two_sources_counts_once(hass: HomeAssistant) ->
 )
 def test_only_colors_are_kept(value: str, color: str | None) -> None:
     assert _color(value) == color
+
+
+def _spooltracker(hass: HomeAssistant, spools: list[dict], active: dict | None = None) -> None:
+    hass.states.async_set("sensor.spooltracker_available_spools", str(len(spools)), {"spools": spools})
+    if active:
+        hass.states.async_set("sensor.spooltracker_active_spool_remaining_g", "396", active)
+
+
+def _slot(material: str, color: str, active: bool = False, empty: bool = False) -> dict:
+    return {
+        "material": material,
+        "color": color,
+        "active": active,
+        "empty": empty,
+        "grams": None,
+        "remain_pct": None,
+    }
+
+
+def _printer(name: str, *slots: dict, hidden: bool = False, prefix: str = "") -> dict:
+    return {
+        "name": name,
+        "integration": "bambu_lab",
+        "hidden": hidden,
+        "entities": {"status": f"sensor.{prefix or name.lower().replace(' ', '_')}_print_status"},
+        "units": [{"slots": list(slots)}],
+    }
+
+
+GREEN = {
+    "id": "a",
+    "name": "PLA - Green",
+    "filament_type": "PLA",
+    "color": "Green",
+    "color_hex": "#2d6a4f",
+    "remaining_g": 396,
+    "loaded_on_printer_id": "p",
+    "loaded_on_printer_name": "P1S",
+}
+
+
+async def test_spooltracker_is_a_source_of_its_own(hass: HomeAssistant) -> None:
+    grey = {"id": "b", "name": "ASA - Gray", "filament_type": "ASA", "color_hex": "#808080", "remaining_g": 85}
+    _spooltracker(hass, [GREEN, grey, "broken"], {"spool_id": "a", "initial_grams": 1000, "percent_remaining": 40})
+    assert stock(hass, ["filament_manager"]) == []
+    green, other = stock(hass, ["filament_manager", "spooltracker"])
+    assert (green["source"], green["material"], green["color"]) == ("spooltracker", "PLA", "#2d6a4f")
+    assert (green["remaining_g"], green["pct"], green["location"], green["on_machine"]) == (396, 39.6, "P1S", True)
+    # The app tells the initial weight of the active spool only
+    assert (other["remaining_g"], other["pct"], other["location"], other["on_machine"]) == (85, None, "", False)
+
+
+async def test_spooltracker_unavailable_has_no_spool(hass: HomeAssistant) -> None:
+    assert stock(hass, ["spooltracker"]) == []
+    hass.states.async_set("sensor.spooltracker_available_spools", "unavailable")
+    assert stock(hass, ["spooltracker"]) == []
+
+
+@pytest.mark.parametrize(
+    ("printer", "slots", "linked"),
+    [
+        # Bambu's green is not the app's preset; between twins, the slot in use
+        ("P1S", [_slot("PLA", "#00AE42"), _slot("PLA", "#00AE42", active=True)], 1),
+        # Nothing printing, or another spool in use: the only slot that fits
+        ("P1S", [_slot("PLA", "#00AE42"), _slot("PLA", "#C12E1F", active=True)], 0),
+        # A variant of the app adds the slot to the printer's name
+        ("P1S AMS 1", [_slot("PLA", "#00AE42")], 0),
+        # The app named the only printer after its entities
+        ("p1s_01p00a", [_slot("PLA", "#00AE42")], 0),
+        # Twins at rest, another material, another colour, an empty slot: no guess
+        ("P1S", [_slot("PLA", "#00AE42"), _slot("PLA", "#00AE42")], None),
+        ("P1S", [_slot("PETG", "#00AE42", active=True)], None),
+        ("P1S", [_slot("PLA", "#0A2989", active=True), _slot("PLA", "#8E9089"), _slot("PLA", "teal")], None),
+        ("P1S", [_slot("PLA", "#00AE42", empty=True)], None),
+    ],
+)
+async def test_spooltracker_links_only_a_clear_slot(
+    hass: HomeAssistant, printer: str, slots: list[dict], linked: int | None
+) -> None:
+    slots = [dict(s) for s in slots]
+    _spooltracker(hass, [{**GREEN, "loaded_on_printer_name": printer}], {"spool_id": "a", "initial_grams": 1000})
+    rows = stock(hass, ["spooltracker"])
+    link_spooltracker([_printer("P1S", *slots)], rows)
+    assert [i for i, s in enumerate(slots) if "stock_index" in s] == ([] if linked is None else [linked])
+    if linked is not None:
+        assert (slots[linked]["grams"], slots[linked]["remain_pct"]) == (396, 39.6)
+
+
+async def test_spooltracker_picks_the_named_printer(hass: HomeAssistant) -> None:
+    _spooltracker(hass, [{**GREEN, "loaded_on_printer_name": "P1S office"}])
+    rows = stock(hass, ["spooltracker"])
+    shop, office = _slot("PLA", "#00AE42"), _slot("PLA", "#00AE42")
+    link_spooltracker([_printer("P1S", shop), _printer("P1S office", office)], rows)
+    assert "stock_index" not in shop and office["stock_index"] == 0
+    # An unknown name among several printers, or a hidden printer: no guess
+    for views in (
+        [_printer("A", one := _slot("PLA", "#00AE42")), _printer("B")],
+        [_printer("P1S office", one, hidden=True)],
+    ):
+        link_spooltracker(views, rows)
+        assert "stock_index" not in one
+
+
+async def test_spooltracker_tells_twin_printers_apart_by_their_entities(hass: HomeAssistant) -> None:
+    for name, linked in (("p1s 01p00b", 1), ("p1s 01p00b AMS 1", 1), ("P1S", None), ("x1c 00m", None)):
+        slots = [_slot("PLA", "#00AE42", active=True), _slot("PLA", "#00AE42", active=True)]
+        views = [_printer("P1S", slots[0], prefix="p1s_01p00a"), _printer("P1S", slots[1], prefix="p1s_01p00b")]
+        _spooltracker(hass, [{**GREEN, "loaded_on_printer_name": name}])
+        link_spooltracker(views, stock(hass, ["spooltracker"]))
+        assert [i for i, s in enumerate(slots) if "stock_index" in s] == ([] if linked is None else [linked])
+
+
+async def test_spooltracker_finds_a_renamed_printer(hass: HomeAssistant) -> None:
+    _spooltracker(hass, [{**GREEN, "loaded_on_printer_name": "p1s 01p00a"}])
+    slot = _slot("PLA", "#00AE42")
+    views = [_printer("Bench", slot, prefix="p1s_01p00a"), _printer("Office", prefix="x1c_00m")]
+    link_spooltracker(views, stock(hass, ["spooltracker"]))
+    assert slot["stock_index"] == 0
+
+
+@pytest.mark.parametrize(
+    ("colors", "linked"),
+    [
+        (["#FF6A13", "#F4EE2A"], 1),  # the orange in use is not the yellow spool
+        (["#FF6A13"], None),
+        (["#E4BD68", "#F4EE2A"], 0),  # clearly the nearest
+        (["#F4EE2A", "#F7E64A"], None),  # two yellows: no guess, even with one in use
+    ],
+)
+async def test_spooltracker_neighbouring_colors(hass: HomeAssistant, colors: list[str], linked: int | None) -> None:
+    _spooltracker(hass, [{**GREEN, "color_hex": "#fcbf49"}])
+    slots = [_slot("PLA", c, active=i == 0) for i, c in enumerate(colors)]
+    link_spooltracker([_printer("P1S", *slots)], stock(hass, ["spooltracker"]))
+    assert [i for i, s in enumerate(slots) if "stock_index" in s] == ([] if linked is None else [linked])
+
+
+async def test_spooltracker_grams_never_sit_beside_the_printer_percentage(hass: HomeAssistant) -> None:
+    _spooltracker(hass, [GREEN])
+    slot = {**_slot("PLA", "#00AE42"), "remain_pct": 12}
+    link_spooltracker([_printer("P1S", slot)], stock(hass, ["spooltracker"]))
+    assert (slot["grams"], slot["remain_pct"]) == (396, None)
+
+
+@pytest.mark.parametrize(
+    ("filament", "preset", "fits"),
+    [
+        ("#000000", "#1a1a1a", True),
+        ("#0A2989", "#1d3557", True),
+        ("#C12E1F", "#d62828", True),
+        ("#F55A74", "#ff69b4", True),
+        ("#F4EE2A", "#fcbf49", True),
+        ("#9D432C", "#6f4518", True),
+        ("#808080", "#ffffff", False),
+        ("#1d3557", "#d62828", False),
+        ("#d62828", "#808080", False),
+        ("#d62828", None, False),
+    ],
+)
+def test_preset_colors(filament: str, preset: str | None, fits: bool) -> None:
+    assert (_preset_gap(filament, preset) is not None) is fits
+
+
+def test_base_material() -> None:
+    names = ("PLA Basic", "PETG-CF", "PA6-CF", "Nylon", None)
+    assert [_base_material(m) for m in names] == ["PLA", "PETG", "PA", "PA", ""]
