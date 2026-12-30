@@ -857,3 +857,42 @@ test("auto status strip, trends, failed cost and monthly budget render cleanly",
   assert.match(hist, /75 %/);
   assert.ok(el._settingsTab().includes('name="monthly_budget"'));
 });
+
+test("backup controls and confirmed import flow work in settings", async () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  const toasts = [];
+  const sent = [];
+  el._toast = (msg) => toasts.push(msg);
+  el._ws = async (msg) => {
+    sent.push(msg);
+    return { jobs: 1, tasks: 0 };
+  };
+  const html = el._settingsTab();
+  for (const attr of ['name="backup_mode"', 'data-action="backup_export"', 'data-action="backup_import"', 'data-change="backup_file"']) {
+    assert.ok(html.includes(attr), attr);
+  }
+  el._change_backup_mode({ value: "replace" });
+  assert.equal(el._ui.backupMode, "replace");
+  const badInput = { files: [{ text: async () => "{" }], value: "bad.json" };
+  await el._change_backup_file(badInput);
+  assert.equal(badInput.value, "");
+  assert.equal(el._confirm, null);
+  assert.equal(toasts.length, 1);
+
+  const backup = { schema: 1, jobs: [{ id: "j1" }], tasks: [] };
+  const okInput = { files: [{ text: async () => JSON.stringify(backup) }], value: "ok.json" };
+  await el._change_backup_file(okInput);
+  assert.equal(okInput.value, "");
+  assert.match(el._confirm.text, /Import 1 jobs and 0 tasks\?/);
+  await el._do_backup_apply({ dataset: { mode: "replace" } });
+  assert.equal(sent.length, 0);
+  el._do_confirm();
+  await flushPanel();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0], { type: "workshop/backup", op: "import", mode: "replace", backup });
+  assert.equal(el._confirm, null);
+  assert.equal(el._pendingBackup, null);
+  assert.match(toasts.at(-1), /Imported 1 jobs and 0 tasks/);
+});

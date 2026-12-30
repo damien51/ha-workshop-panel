@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Oczekiwanie na schłodzenie",
   auto_extractor_in: "Wyciąg wył. za {t}",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Kopia zapasowa",
+  backup_help: "Eksportuj lub przywróć zadania, konserwację i liczniki maszyn jako JSON.",
+  backup_export: "Eksportuj JSON",
+  backup_import: "Importuj JSON",
+  backup_merge: "Scal z istniejącymi danymi",
+  backup_replace: "Zastąp istniejące dane",
+  backup_confirm: "Zaimportować {jobs} zadań i {tasks} czynności?",
+  backup_imported: "Zaimportowano {jobs} zadań i {tasks} czynności",
 };

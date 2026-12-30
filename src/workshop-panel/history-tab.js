@@ -1,5 +1,5 @@
 // ── History & costs: same Home Assistant time window for every section ──
-import { wsDuration, wsEsc, wsFormatter, wsIcon, wsMass, wsNum, wsVolume } from "./format.js";
+import { wsDownload, wsDuration, wsEsc, wsFormatter, wsIcon, wsMass, wsNum, wsVolume } from "./format.js";
 
 const WS_RESULT_TONE = { finished: "info", failed: "bad", cancelled: "idle", running: "ok" };
 const WS_HISTORY_TIMEOUT = 12000;
@@ -193,13 +193,7 @@ export class WorkshopHistory {
     const from = Date.parse(v.period_starts?.[period]) || to - 86400000;
     const names = Object.fromEntries((v.machines || []).map((m) => [m.id, m.name]));
     const jobs = this._filteredJobs(v.jobs.filter((job) => Date.parse(job.end) >= from && Date.parse(job.end) <= to));
-    const blob = new Blob([this._buildCsv(jobs, names)], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `workshop-jobs-${period}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    wsDownload(this._buildCsv(jobs, names), `workshop-jobs-${period}.csv`, "text/csv;charset=utf-8;");
   }
 
   _change_job_machine(el) {

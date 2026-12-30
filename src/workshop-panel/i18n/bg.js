@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Изчакване на охлаждане",
   auto_extractor_in: "Аспирация изкл. след {t}",
   auto_dryer_active: "Авто-стоп ≤ {h} %",
+  backup_section: "Резервно копие",
+  backup_help: "Експортирайте или възстановете задачи, поддръжка и броячи като JSON.",
+  backup_export: "Експорт JSON",
+  backup_import: "Импорт JSON",
+  backup_merge: "Слей със съществуващите данни",
+  backup_replace: "Замени съществуващите данни",
+  backup_confirm: "Да се импортират ли {jobs} задания и {tasks} задачи?",
+  backup_imported: "Импортирани са {jobs} задания и {tasks} задачи",
 };

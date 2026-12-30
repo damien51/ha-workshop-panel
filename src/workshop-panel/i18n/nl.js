@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Wacht op afkoeling",
   auto_extractor_in: "Afzuiging uit over {t}",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Back-up",
+  backup_help: "Exporteer of herstel opdrachten, onderhoudstaken en machinetellers als JSON.",
+  backup_export: "JSON exporteren",
+  backup_import: "JSON importeren",
+  backup_merge: "Samenvoegen met bestaande gegevens",
+  backup_replace: "Bestaande gegevens vervangen",
+  backup_confirm: "{jobs} opdrachten en {tasks} taken importeren?",
+  backup_imported: "{jobs} opdrachten en {tasks} taken geïmporteerd",
 };

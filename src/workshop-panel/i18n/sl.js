@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Čakanje na ohlajanje",
   auto_extractor_in: "Odsesovanje izkl. čez {t}",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Varnostna kopija",
+  backup_help: "Izvozi ali obnovi opravila, vzdrževanje in števce strojev kot JSON.",
+  backup_export: "Izvozi JSON",
+  backup_import: "Uvozi JSON",
+  backup_merge: "Združi z obstoječimi podatki",
+  backup_replace: "Zamenjaj obstoječe podatke",
+  backup_confirm: "Uvozim {jobs} opravil in {tasks} nalog?",
+  backup_imported: "Uvoženih {jobs} opravil in {tasks} nalog",
 };

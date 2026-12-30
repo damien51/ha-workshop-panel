@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Чекање хлађења",
   auto_extractor_in: "Извлакач искљ. за {t}",
   auto_dryer_active: "Ауто-стоп ≤ {h} %",
+  backup_section: "Резервна копија",
+  backup_help: "Извезите или вратите послове, задатке одржавања и бројаче у JSON формату.",
+  backup_export: "Извези JSON",
+  backup_import: "Увези JSON",
+  backup_merge: "Споји са постојећим подацима",
+  backup_replace: "Замени постојеће податке",
+  backup_confirm: "Увести {jobs} послова и {tasks} задатака?",
+  backup_imported: "Увезено {jobs} послова и {tasks} задатака",
 };

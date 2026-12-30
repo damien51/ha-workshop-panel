@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Очікування охолодження",
   auto_extractor_in: "Витяжка вимк. через {t}",
   auto_dryer_active: "Авто-стоп ≤ {h} %",
+  backup_section: "Резервна копія",
+  backup_help: "Експорт і відновлення робіт, завдань обслуговування та лічильників у JSON.",
+  backup_export: "Експорт JSON",
+  backup_import: "Імпорт JSON",
+  backup_merge: "Об’єднати з наявними даними",
+  backup_replace: "Замінити наявні дані",
+  backup_confirm: "Імпортувати {jobs} робіт і {tasks} завдань?",
+  backup_imported: "Імпортовано {jobs} робіт і {tasks} завдань",
 };

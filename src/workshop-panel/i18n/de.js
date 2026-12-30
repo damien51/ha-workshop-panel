@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Wartet auf Abkühlung",
   auto_extractor_in: "Absaugung aus in {t}",
   auto_dryer_active: "Auto-Stopp ≤ {h} %",
+  backup_section: "Sicherung",
+  backup_help: "Aufträge, Wartungsaufgaben und Maschinenzähler als JSON exportieren oder wiederherstellen.",
+  backup_export: "JSON exportieren",
+  backup_import: "JSON importieren",
+  backup_merge: "Mit vorhandenen Daten zusammenführen",
+  backup_replace: "Vorhandene Daten ersetzen",
+  backup_confirm: "{jobs} Aufträge und {tasks} Aufgaben importieren?",
+  backup_imported: "{jobs} Aufträge und {tasks} Aufgaben importiert",
 };

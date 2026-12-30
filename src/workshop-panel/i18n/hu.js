@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Hűlésre vár",
   auto_extractor_in: "Elszívó ki {t} múlva",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Biztonsági mentés",
+  backup_help: "Munkák, karbantartási feladatok és számlálók exportálása vagy visszaállítása JSON-ként.",
+  backup_export: "JSON exportálása",
+  backup_import: "JSON importálása",
+  backup_merge: "Egyesítés a meglévő adatokkal",
+  backup_replace: "Meglévő adatok cseréje",
+  backup_confirm: "Importáljon {jobs} munkát és {tasks} feladatot?",
+  backup_imported: "{jobs} munka és {tasks} feladat importálva",
 };

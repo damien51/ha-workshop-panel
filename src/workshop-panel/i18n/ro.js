@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Se așteaptă răcirea",
   auto_extractor_in: "Extractor oprit în {t}",
   auto_dryer_active: "Oprire auto ≤ {h} %",
+  backup_section: "Copie de rezervă",
+  backup_help: "Exportați sau restaurați lucrările, sarcinile de întreținere și contoarele în JSON.",
+  backup_export: "Exportă JSON",
+  backup_import: "Importă JSON",
+  backup_merge: "Îmbină cu datele existente",
+  backup_replace: "Înlocuiește datele existente",
+  backup_confirm: "Importați {jobs} lucrări și {tasks} sarcini?",
+  backup_imported: "Au fost importate {jobs} lucrări și {tasks} sarcini",
 };

@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Čekání na zchlazení",
   auto_extractor_in: "Odsávání vyp. za {t}",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Záloha",
+  backup_help: "Exportovat nebo obnovit úlohy, údržbu a počítadla strojů jako JSON.",
+  backup_export: "Exportovat JSON",
+  backup_import: "Importovat JSON",
+  backup_merge: "Sloučit s existujícími daty",
+  backup_replace: "Nahradit existující data",
+  backup_confirm: "Importovat {jobs} úloh a {tasks} položek údržby?",
+  backup_imported: "Importováno {jobs} úloh a {tasks} položek údržby",
 };

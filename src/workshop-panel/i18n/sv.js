@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Väntar på nedkylning",
   auto_extractor_in: "Utsug av om {t}",
   auto_dryer_active: "Auto-stopp ≤ {h} %",
+  backup_section: "Säkerhetskopia",
+  backup_help: "Exportera eller återställ jobb, underhållsuppgifter och maskinräknare som JSON.",
+  backup_export: "Exportera JSON",
+  backup_import: "Importera JSON",
+  backup_merge: "Slå ihop med befintliga data",
+  backup_replace: "Ersätt befintliga data",
+  backup_confirm: "Importera {jobs} jobb och {tasks} uppgifter?",
+  backup_imported: "Importerade {jobs} jobb och {tasks} uppgifter",
 };

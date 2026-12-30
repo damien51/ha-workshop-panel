@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Αναμονή ψύξης",
   auto_extractor_in: "Απορροφητήρας σε {t}",
   auto_dryer_active: "Αυτόματη διακοπή ≤ {h} %",
+  backup_section: "Αντίγραφο ασφαλείας",
+  backup_help: "Εξαγωγή ή επαναφορά εργασιών, συντήρησης και μετρητών ως JSON.",
+  backup_export: "Εξαγωγή JSON",
+  backup_import: "Εισαγωγή JSON",
+  backup_merge: "Συγχώνευση με τα υπάρχοντα",
+  backup_replace: "Αντικατάσταση των υπαρχόντων",
+  backup_confirm: "Εισαγωγή {jobs} εργασιών και {tasks} ενεργειών;",
+  backup_imported: "Εισήχθησαν {jobs} εργασίες και {tasks} ενέργειες",
 };

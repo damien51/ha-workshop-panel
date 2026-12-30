@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Venter på nedkøling",
   auto_extractor_in: "Udsugning slukker om {t}",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Sikkerhedskopi",
+  backup_help: "Eksportér eller gendan opgaver, vedligeholdelse og maskintællere som JSON.",
+  backup_export: "Eksportér JSON",
+  backup_import: "Importér JSON",
+  backup_merge: "Flet med eksisterende data",
+  backup_replace: "Erstat eksisterende data",
+  backup_confirm: "Importér {jobs} job og {tasks} opgaver?",
+  backup_imported: "Importerede {jobs} job og {tasks} opgaver",
 };

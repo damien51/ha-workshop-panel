@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "Gaida atdzišanu",
   auto_extractor_in: "Nosūce izsl. pēc {t}",
   auto_dryer_active: "Auto-stop ≤ {h} %",
+  backup_section: "Dublējumkopija",
+  backup_help: "Eksportējiet vai atjaunojiet darbus, apkopes uzdevumus un skaitītājus JSON formātā.",
+  backup_export: "Eksportēt JSON",
+  backup_import: "Importēt JSON",
+  backup_merge: "Apvienot ar esošajiem datiem",
+  backup_replace: "Aizstāt esošos datus",
+  backup_confirm: "Importēt {jobs} darbus un {tasks} uzdevumus?",
+  backup_imported: "Importēti {jobs} darbi un {tasks} uzdevumi",
 };

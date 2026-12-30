@@ -265,4 +265,12 @@ export default {
   auto_off_cooling: "In attesa di raffreddamento",
   auto_extractor_in: "Estrattore spento tra {t}",
   auto_dryer_active: "Stop auto ≤ {h} %",
+  backup_section: "Backup",
+  backup_help: "Esporta o ripristina lavori, attività di manutenzione e contatori in JSON.",
+  backup_export: "Esporta JSON",
+  backup_import: "Importa JSON",
+  backup_merge: "Unisci ai dati esistenti",
+  backup_replace: "Sostituisci i dati esistenti",
+  backup_confirm: "Importare {jobs} lavori e {tasks} attività?",
+  backup_imported: "Importati {jobs} lavori e {tasks} attività",
 };
