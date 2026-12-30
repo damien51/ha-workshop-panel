@@ -86,6 +86,7 @@ CONF_ELECTRICITY_PRICE_ENTITY: Final = "electricity_price_entity"  # optional se
 CONF_FILAMENT_PRICE: Final = "filament_price"  # per kg
 CONF_RESIN_PRICE: Final = "resin_price"  # per litre
 CONF_WEAR_PRICE: Final = "wear_price"  # per machine hour
+CONF_MONTHLY_BUDGET: Final = "monthly_budget"  # optional monthly cost alert threshold (0 = off)
 CONF_CURRENCY_DECIMALS: Final = "currency_decimals"
 CONF_NOTIFY: Final = "notify"  # notify service ("notify.mobile_app_x"), empty: none
 CONF_NOTIFY_END: Final = "notify_end"
@@ -119,6 +120,7 @@ EVENT_JOB_FINISHED: Final = f"{DOMAIN}_job_finished"
 EVENT_JOB_FAILED: Final = f"{DOMAIN}_job_failed"
 EVENT_UPKEEP_DUE: Final = f"{DOMAIN}_upkeep_due"
 EVENT_SAFETY_ALERT: Final = f"{DOMAIN}_safety_alert"
+EVENT_BUDGET_EXCEEDED: Final = f"{DOMAIN}_budget_exceeded"
 
 SOURCES: Final = ("ams", "spoolman", "filament_manager", "spooltracker")
 
@@ -129,6 +131,7 @@ DEFAULTS: Final = {
     CONF_FILAMENT_PRICE: 20.0,
     CONF_RESIN_PRICE: 30.0,
     CONF_WEAR_PRICE: 0.30,
+    CONF_MONTHLY_BUDGET: 0.0,
     CONF_CURRENCY_DECIMALS: 2,
     CONF_NOTIFY: "",
     CONF_NOTIFY_END: True,

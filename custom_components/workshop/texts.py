@@ -16,6 +16,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: not enough filament", "{job} needs {needed} g, {available} g left."),
         "long_pause": ("{machine}: paused for too long", "{job} has been paused for {minutes} min."),
         "hot_idle": ("{machine}: still hot while idle", "Nozzle is still at {temp} °C with no job running."),
+        "budget_exceeded": (
+            "Workshop: monthly budget reached",
+            "This month’s cost ({cost}) reached your budget ({budget}).",
+        ),
     },
     "fr": {
         "finished": ("{machine} : travail terminé", "{job} est terminé."),
@@ -27,6 +31,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine} : filament insuffisant", "{job} demande {needed} g, il reste {available} g."),
         "long_pause": ("{machine} : en pause trop longtemps", "{job} est en pause depuis {minutes} min."),
         "hot_idle": ("{machine} : encore chaud au repos", "La buse est encore à {temp} °C sans travail en cours."),
+        "budget_exceeded": (
+            "Atelier : budget mensuel atteint",
+            "Le coût du mois ({cost}) a atteint votre budget ({budget}).",
+        ),
     },
     "de": {
         "finished": ("{machine}: Auftrag fertig", "{job} ist fertig."),
@@ -38,6 +46,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: zu wenig Filament", "{job} benötigt {needed} g, noch {available} g."),
         "long_pause": ("{machine}: zu lange pausiert", "{job} ist seit {minutes} Min. pausiert."),
         "hot_idle": ("{machine}: im Leerlauf noch heiß", "Die Düse hat noch {temp} °C ohne laufenden Auftrag."),
+        "budget_exceeded": (
+            "Werkstatt: Monatsbudget erreicht",
+            "Die Monatskosten ({cost}) haben Ihr Budget ({budget}) erreicht.",
+        ),
     },
     "es": {
         "finished": ("{machine}: trabajo terminado", "{job} ha terminado."),
@@ -49,6 +61,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: filamento insuficiente", "{job} necesita {needed} g, quedan {available} g."),
         "long_pause": ("{machine}: en pausa demasiado tiempo", "{job} lleva en pausa {minutes} min."),
         "hot_idle": ("{machine}: sigue caliente en reposo", "La boquilla sigue a {temp} °C sin ningún trabajo activo."),
+        "budget_exceeded": (
+            "Taller: presupuesto mensual alcanzado",
+            "El coste del mes ({cost}) alcanzó su presupuesto ({budget}).",
+        ),
     },
     "it": {
         "finished": ("{machine}: lavoro terminato", "{job} è terminato."),
@@ -60,6 +76,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: filamento insufficiente", "{job} richiede {needed} g, restano {available} g."),
         "long_pause": ("{machine}: in pausa da troppo tempo", "{job} è in pausa da {minutes} min."),
         "hot_idle": ("{machine}: ancora caldo a riposo", "L’ugello è ancora a {temp} °C senza lavori in corso."),
+        "budget_exceeded": (
+            "Officina: budget mensile raggiunto",
+            "Il costo del mese ({cost}) ha raggiunto il budget ({budget}).",
+        ),
     },
     "nl": {
         "finished": ("{machine}: taak klaar", "{job} is klaar."),
@@ -71,6 +91,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: te weinig filament", "{job} heeft {needed} g nodig, nog {available} g."),
         "long_pause": ("{machine}: te lang gepauzeerd", "{job} staat al {minutes} min gepauzeerd."),
         "hot_idle": ("{machine}: nog heet in rust", "De spuitmond is nog {temp} °C zonder actieve taak."),
+        "budget_exceeded": (
+            "Werkplaats: maandbudget bereikt",
+            "De kosten deze maand ({cost}) bereikten je budget ({budget}).",
+        ),
     },
     "pt": {
         "finished": ("{machine}: trabalho concluído", "{job} está concluído."),
@@ -82,6 +106,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: filamento insuficiente", "{job} precisa de {needed} g, restam {available} g."),
         "long_pause": ("{machine}: em pausa há demasiado tempo", "{job} está em pausa há {minutes} min."),
         "hot_idle": ("{machine}: ainda quente em repouso", "O bico ainda está a {temp} °C sem trabalho em curso."),
+        "budget_exceeded": (
+            "Oficina: orçamento mensal atingido",
+            "O custo do mês ({cost}) atingiu o orçamento ({budget}).",
+        ),
     },
     "pl": {
         "finished": ("{machine}: zadanie zakończone", "{job} zostało zakończone."),
@@ -93,6 +121,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: za mało filamentu", "{job} wymaga {needed} g, zostało {available} g."),
         "long_pause": ("{machine}: wstrzymane zbyt długo", "{job} jest wstrzymane od {minutes} min."),
         "hot_idle": ("{machine}: nadal gorące w spoczynku", "Dysza ma nadal {temp} °C bez aktywnego zadania."),
+        "budget_exceeded": (
+            "Warsztat: osiągnięto budżet miesięczny",
+            "Koszt miesiąca ({cost}) osiągnął budżet ({budget}).",
+        ),
     },
     "sr": {
         "finished": ("{machine}: посао завршен", "{job} је завршен."),
@@ -104,6 +136,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: нема довољно филамента", "{job} тражи {needed} g, остало је {available} g."),
         "long_pause": ("{machine}: предуго на паузи", "{job} је на паузи већ {minutes} min."),
         "hot_idle": ("{machine}: још увек вруће у мировању", "Млазница је још на {temp} °C без активног посла."),
+        "budget_exceeded": (
+            "Радионица: месечни буџет достигнут",
+            "Трошак овог месеца ({cost}) достигао је буџет ({budget}).",
+        ),
     },
     "sr-Latn": {
         "finished": ("{machine}: posao završen", "{job} je završen."),
@@ -115,6 +151,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: nema dovoljno filamenta", "{job} traži {needed} g, ostalo je {available} g."),
         "long_pause": ("{machine}: predugo na pauzi", "{job} je na pauzi već {minutes} min."),
         "hot_idle": ("{machine}: još uvek vruće u mirovanju", "Mlaznica je još na {temp} °C bez aktivnog posla."),
+        "budget_exceeded": (
+            "Radionica: mesečni budžet dostignut",
+            "Trošak ovog meseca ({cost}) dostigao je budžet ({budget}).",
+        ),
     },
     "ro": {
         "finished": ("{machine}: lucrare terminată", "{job} s-a terminat."),
@@ -126,6 +166,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: filament insuficient", "{job} necesită {needed} g, au rămas {available} g."),
         "long_pause": ("{machine}: în pauză prea mult timp", "{job} este în pauză de {minutes} min."),
         "hot_idle": ("{machine}: încă fierbinte în repaus", "Duza are încă {temp} °C fără nicio lucrare activă."),
+        "budget_exceeded": (
+            "Atelier: buget lunar atins",
+            "Costul lunii ({cost}) a atins bugetul ({budget}).",
+        ),
     },
     "da": {
         "finished": ("{machine}: job færdigt", "{job} er færdigt."),
@@ -137,6 +181,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: ikke nok filament", "{job} kræver {needed} g, {available} g tilbage."),
         "long_pause": ("{machine}: på pause for længe", "{job} har været på pause i {minutes} min."),
         "hot_idle": ("{machine}: stadig varm i hvile", "Dysen er stadig {temp} °C uden et aktivt job."),
+        "budget_exceeded": (
+            "Værksted: månedligt budget nået",
+            "Månedens omkostning ({cost}) nåede budgettet ({budget}).",
+        ),
     },
     "sv": {
         "finished": ("{machine}: jobbet klart", "{job} är klart."),
@@ -148,6 +196,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: inte tillräckligt filament", "{job} kräver {needed} g, {available} g kvar."),
         "long_pause": ("{machine}: pausad för länge", "{job} har varit pausat i {minutes} min."),
         "hot_idle": ("{machine}: fortfarande varm i vila", "Munstycket är fortfarande {temp} °C utan aktivt jobb."),
+        "budget_exceeded": (
+            "Verkstad: månadsbudget nådd",
+            "Månadens kostnad ({cost}) nådde din budget ({budget}).",
+        ),
     },
     "bg": {
         "finished": ("{machine}: задачата е завършена", "{job} е готово."),
@@ -159,6 +211,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: недостатъчно филамент", "{job} изисква {needed} g, остават {available} g."),
         "long_pause": ("{machine}: на пауза твърде дълго", "{job} е на пауза от {minutes} мин."),
         "hot_idle": ("{machine}: все още гореща в покой", "Дюзата е все още {temp} °C без активна задача."),
+        "budget_exceeded": (
+            "Работилница: месечен бюджет достигнат",
+            "Разходът за месеца ({cost}) достигна бюджета ({budget}).",
+        ),
     },
     "ru": {
         "finished": ("{machine}: задание завершено", "{job} готово."),
@@ -173,6 +229,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
             "{machine}: всё ещё горячий в простое",
             "Сопло всё ещё нагрето до {temp} °C без активного задания.",
         ),
+        "budget_exceeded": (
+            "Мастерская: месячный бюджет достигнут",
+            "Расход за месяц ({cost}) достиг бюджета ({budget}).",
+        ),
     },
     "uk": {
         "finished": ("{machine}: завдання завершено", "{job} готово."),
@@ -184,6 +244,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: недостатньо філаменту", "{job} потребує {needed} g, залишилося {available} g."),
         "long_pause": ("{machine}: занадто довга пауза", "{job} на паузі вже {minutes} хв."),
         "hot_idle": ("{machine}: досі гарячий у простої", "Сопло досі нагріте до {temp} °C без активного завдання."),
+        "budget_exceeded": (
+            "Майстерня: місячний бюджет досягнуто",
+            "Витрати за місяць ({cost}) досягли бюджету ({budget}).",
+        ),
     },
     "hu": {
         "finished": ("{machine}: a munka kész", "{job} elkészült."),
@@ -195,6 +259,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: nincs elég filament", "{job} igénye {needed} g, {available} g maradt."),
         "long_pause": ("{machine}: túl régóta szünetel", "{job} már {minutes} perce szünetel."),
         "hot_idle": ("{machine}: tétlenül is meleg", "A fúvóka még {temp} °C-os futó munka nélkül."),
+        "budget_exceeded": (
+            "Műhely: havi keret elérve",
+            "A havi költség ({cost}) elérte a keretet ({budget}).",
+        ),
     },
     "sk": {
         "finished": ("{machine}: úloha dokončená", "{job} je hotová."),
@@ -206,6 +274,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: málo filamentu", "{job} potrebuje {needed} g, zostáva {available} g."),
         "long_pause": ("{machine}: príliš dlho pozastavené", "{job} je pozastavené už {minutes} min."),
         "hot_idle": ("{machine}: stále horúca v pokoji", "Tryska má stále {temp} °C bez aktívnej úlohy."),
+        "budget_exceeded": (
+            "Dielňa: mesačný rozpočet dosiahnutý",
+            "Náklady za mesiac ({cost}) dosiahli rozpočet ({budget}).",
+        ),
     },
     "cs": {
         "finished": ("{machine}: úloha dokončena", "{job} je hotová."),
@@ -217,6 +289,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: málo filamentu", "{job} potřebuje {needed} g, zbývá {available} g."),
         "long_pause": ("{machine}: příliš dlouho pozastaveno", "{job} je pozastaveno už {minutes} min."),
         "hot_idle": ("{machine}: stále horká v klidu", "Tryska má stále {temp} °C bez aktivní úlohy."),
+        "budget_exceeded": (
+            "Dílna: měsíční rozpočet dosažen",
+            "Náklady za měsíc ({cost}) dosáhly rozpočtu ({budget}).",
+        ),
     },
     "sl": {
         "finished": ("{machine}: opravilo končano", "{job} je končano."),
@@ -228,6 +304,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: premalo filamenta", "{job} potrebuje {needed} g, ostalo je {available} g."),
         "long_pause": ("{machine}: predolgo zaustavljeno", "{job} je zaustavljeno že {minutes} min."),
         "hot_idle": ("{machine}: še vedno vroče v mirovanju", "Šoba ima še vedno {temp} °C brez aktivnega opravila."),
+        "budget_exceeded": (
+            "Delavnica: mesečni proračun dosežen",
+            "Stroški meseca ({cost}) so dosegli proračun ({budget}).",
+        ),
     },
     "lv": {
         "finished": ("{machine}: darbs pabeigts", "{job} ir pabeigts."),
@@ -239,6 +319,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "shortage": ("{machine}: nepietiek filamenta", "{job} vajag {needed} g, atlikuši {available} g."),
         "long_pause": ("{machine}: pārāk ilgi pauzēts", "{job} ir pauzēts jau {minutes} min."),
         "hot_idle": ("{machine}: joprojām karsts dīkstāvē", "Sprausla joprojām ir {temp} °C bez aktīva darba."),
+        "budget_exceeded": (
+            "Darbnīca: mēneša budžets sasniegts",
+            "Mēneša izmaksas ({cost}) sasniedza budžetu ({budget}).",
+        ),
     },
     "el": {
         "finished": ("{machine}: η εργασία ολοκληρώθηκε", "Το {job} ολοκληρώθηκε."),
@@ -252,6 +336,10 @@ TEXTS: dict[str, dict[str, tuple[str, str]]] = {
         "hot_idle": (
             "{machine}: ακόμα ζεστό σε αδράνεια",
             "Το ακροφύσιο είναι ακόμα στους {temp} °C χωρίς ενεργή εργασία.",
+        ),
+        "budget_exceeded": (
+            "Εργαστήριο: επιτεύχθηκε μηνιαίος προϋπολογισμός",
+            "Το κόστος μήνα ({cost}) έφτασε το {budget}.",
         ),
     },
 }

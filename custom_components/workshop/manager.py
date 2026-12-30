@@ -6,7 +6,7 @@ import asyncio
 import logging
 import uuid
 from datetime import datetime, timedelta
-from math import isfinite
+from math import ceil, isfinite
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -30,6 +30,7 @@ from .history import (
     mark_done,
     new_task,
     period_stats,
+    previous_month_start,
     start_of_day,
     start_of_month,
     suggest_tasks,
@@ -299,6 +300,7 @@ class WorkshopManager:
         await self._safety_alerts(views, options, now)
         await self._notify_stock(stock_rows, options, now)
         self.view = self._build(views, stock_rows, options, now)
+        await self._check_budget(options, now)
         await self._notify_upkeep(self.view["tasks"], {v["id"] for v in views if not v["hidden"]}, options, now)
         if changed:
             self._save_soon()
@@ -380,6 +382,23 @@ class WorkshopManager:
         timeline = [j for j in jobs if (dt_util.parse_datetime(j.get("end") or "") or now) >= today]
         timeline += [{**j, "end": None, "result": "running"} for j in self.data["open"].values()]
         resin_machines = {v["id"] for v in views if v["kind"] == k.KIND_RESIN}
+        prev_windows = {
+            "today": (today - timedelta(days=1), today),
+            "week": (starts["week"] - timedelta(days=7), starts["week"]),
+            "days30": (starts["days30"] - timedelta(days=30), starts["days30"]),
+            "month": (previous_month_start(now), starts["month"]),
+        }
+        stats: dict[str, dict[str, Any]] = {}
+        for key, start in starts.items():
+            cur = period_stats(recent, start, resin_machines)
+            if key in prev_windows:
+                p_start, p_end = prev_windows[key]
+                prev = period_stats(jobs, p_start, resin_machines, until=p_end)
+                if prev["jobs"] > 0:
+                    cur["prev_cost"] = prev["cost"]
+                    cur["prev_hours"] = prev["hours"]
+                    cur["prev_success_rate"] = prev["success_rate"]
+            stats[key] = cur
         return {
             "version": k.VERSION,
             "now": now.isoformat(),
@@ -392,11 +411,83 @@ class WorkshopManager:
             "jobs": sent,
             "timeline": timeline,
             "period_starts": {key: start.isoformat() for key, start in starts.items()},
-            "stats": {key: period_stats(recent, start, resin_machines) for key, start in starts.items()},
+            "stats": stats,
             "tasks": sorted(tasks, key=lambda t: -t["ratio"]),
             "alerts": alerts,
+            "auto_status": self._auto_status(shown, options, now),
             "running": len([v for v in shown if v["state"] in k.ACTIVE_STATES]),
         }
+
+    def _auto_status(self, shown: list[dict[str, Any]], options: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
+        auto = self.auto
+        by_id = {m.id: m for m in self.machines}
+        items: list[dict[str, Any]] = []
+        for view in shown:
+            mid = view["id"]
+            machine = by_id[mid]
+            enabled = machine.settings.get(k.CONF_AUTO_OFF, options[k.CONF_AUTO_OFF])
+            ended = dt_util.parse_datetime(auto.get("ended", {}).get(mid) or "")
+            if (
+                ended is not None
+                and enabled
+                and "switch" in machine.entities
+                and view["switch_on"]
+                and view["state"] not in k.ACTIVE_STATES
+            ):
+                delay = timedelta(minutes=float(options[k.CONF_AUTO_OFF_DELAY]))
+                left_min = max(0, ceil((ended + delay - now).total_seconds() / 60))
+                cooling = not cooled_down(self.hass, machine, float(options[k.CONF_AUTO_OFF_TEMP]))
+                items.append(
+                    {"kind": "auto_off", "machine": mid, "name": view["name"], "minutes": left_min, "cooling": cooling}
+                )
+            dryer_since = dt_util.parse_datetime(auto.get("dryer_since", {}).get(mid) or "")
+            if machine.kind == k.KIND_DRYER and options[k.CONF_DRYER_AUTO_OFF] and view["switch_on"] and dryer_since:
+                max_h = float(options[k.CONF_DRYER_MAX_HOURS])
+                hum = float(options[k.CONF_DRYER_HUMIDITY])
+                left_min_opt = (
+                    max(0, ceil((dryer_since + timedelta(hours=max_h) - now).total_seconds() / 60))
+                    if max_h > 0
+                    else None
+                )
+                items.append(
+                    {
+                        "kind": "dryer",
+                        "machine": mid,
+                        "name": view["name"],
+                        "minutes": left_min_opt,
+                        "humidity": hum or None,
+                    }
+                )
+        until = dt_util.parse_datetime(auto.get("extract_until") or "")
+        if auto.get("extractors_on") and until is not None and until > now:
+            items.append({"kind": "extractor", "minutes": max(0, ceil((until - now).total_seconds() / 60))})
+        return items
+
+    async def _check_budget(self, options: dict[str, Any], now: datetime) -> None:
+        budget = float(options[k.CONF_MONTHLY_BUDGET])
+        month_cost = float(self.view["stats"]["month"]["cost"] or 0)
+        if budget <= 0 or month_cost < budget:
+            return
+        month_key = dt_util.as_local(now).strftime("%Y-%m")
+        if self.data.get("budget_fired") != month_key:
+            self.data["budget_fired"] = month_key
+            self.hass.bus.async_fire(
+                k.EVENT_BUDGET_EXCEEDED,
+                {"month": month_key, "cost": month_cost, "budget": budget, "currency": self.hass.config.currency},
+            )
+            self._save_soon()
+        if self.data.get("budget_told") == month_key:
+            return
+        cur = self.hass.config.currency
+        title, msg = notify_text(
+            self.hass.config.language,
+            "budget_exceeded",
+            cost=f"{month_cost:.2f} {cur}",
+            budget=f"{budget:.2f} {cur}",
+        )
+        if await self._notify(title, msg):
+            self.data["budget_told"] = month_key
+            self._save_soon()
 
     # ── Automations ──
 

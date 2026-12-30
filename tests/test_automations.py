@@ -242,6 +242,57 @@ async def test_safety_alerts_long_pause_and_hot_idle(hass: HomeAssistant, freeze
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_auto_status_and_monthly_budget_alert(hass: HomeAssistant, freezer) -> None:
+    freezer.move_to("2026-12-19T12:00:00+00:00")
+    sent: list[ServiceCall] = async_mock_service(hass, "notify", "phone")
+    events = []
+    hass.bus.async_listen(k.EVENT_BUDGET_EXCEEDED, lambda ev: events.append(ev.data))
+    hass.states.async_set("switch.p1s", "on")
+    hass.states.async_set("sensor.p1s_status", "idle")
+    hass.states.async_set("sensor.p1s_nozzle", "95", {"unit_of_measurement": "°C"})
+    hass.states.async_set("switch.fan", "off")
+    hass.states.async_set("switch.dryer", "on")
+    hass.states.async_set("binary_sensor.laser_busy", "on")
+    printer = {
+        "name": "P1S",
+        "kind": k.KIND_PRINTER,
+        "manual": True,
+        "entities": {"status": "sensor.p1s_status", "nozzle": "sensor.p1s_nozzle", "switch": "switch.p1s"},
+    }
+    dryer = {"name": "Dryer", "kind": k.KIND_DRYER, "manual": True, "entities": {"switch": "switch.dryer"}}
+    options = {
+        k.CONF_MACHINES: {"manual_p1s": printer, "manual_fan": FAN, "manual_laser": LASER, "manual_dryer": dryer},
+        k.CONF_AUTO_OFF: True,
+        k.CONF_AUTO_OFF_DELAY: 10,
+        k.CONF_AUTO_OFF_TEMP: 50,
+        k.CONF_EXTRACTOR_FOLLOW: True,
+        k.CONF_EXTRACTOR_DELAY: 5,
+        k.CONF_DRYER_AUTO_OFF: True,
+        k.CONF_DRYER_HUMIDITY: 15,
+        k.CONF_DRYER_MAX_HOURS: 6,
+        k.CONF_MONTHLY_BUDGET: 10.0,
+        k.CONF_NOTIFY: "notify.phone",
+    }
+    entry = MockConfigEntry(domain=DOMAIN, title="Workshop", data={}, options=options)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    manager = entry.runtime_data
+    manager.auto["ended"]["manual_p1s"] = dt_util.utcnow().isoformat()
+    manager.data["jobs"].append(
+        {"id": "j1", "machine": "manual_p1s", "end": dt_util.utcnow().isoformat(), "result": "finished", "cost": 12.5}
+    )
+    await manager.async_refresh()
+    await hass.async_block_till_done()
+    kinds = {item["kind"] for item in manager.view["auto_status"]}
+    assert kinds == {"auto_off", "dryer", "extractor"}
+    assert len(events) == 1 and events[0]["cost"] == 12.5 and len(sent) == 1
+    await manager.async_refresh()
+    await hass.async_block_till_done()
+    assert len(events) == 1 and len(sent) == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_quiet_hours_hold_back_the_reminders_and_a_restart_fires_no_event_again(
     hass: HomeAssistant, freezer
 ) -> None:

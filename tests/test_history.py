@@ -14,6 +14,7 @@ from custom_components.workshop.history import (
     job_cost_parts,
     mark_done,
     period_stats,
+    previous_month_start,
     suggest_tasks,
     task_status,
 )
@@ -265,3 +266,17 @@ def test_the_cost_of_jobs_without_a_breakdown_is_told_apart() -> None:
     assert (stats["cost"], stats["cost_material"], stats["cost_other"]) == (5.0, 1.2, 3.0)
     correct_cost(old, 4)
     assert old["cost"] == 4 and "cost_material" not in old
+
+
+def test_period_stats_until_and_failed_cost() -> None:
+    jobs = [
+        {"end": NOW.isoformat(), "result": "finished", "cost": 2.0},
+        {"end": (NOW - timedelta(hours=2)).isoformat(), "result": "failed", "cost": 1.25},
+        {"end": (NOW - timedelta(days=2)).isoformat(), "result": "failed", "cost": 3.0},
+    ]
+    cur = period_stats(jobs, NOW - timedelta(days=1))
+    prev = period_stats(jobs, NOW - timedelta(days=3), until=NOW - timedelta(days=1))
+    assert cur["cost"] == 3.25 and cur["failed_cost"] == 1.25
+    assert prev["jobs"] == 1 and prev["cost"] == 3.0 and prev["failed_cost"] == 3.0
+    pm = previous_month_start(dt_util.parse_datetime("2026-01-15T12:00:00+00:00"))
+    assert (pm.year, pm.month, pm.day) == (2025, 12, 1)

@@ -33,6 +33,7 @@ SETTINGS = {
     vol.Optional(k.CONF_FILAMENT_PRICE): NUMBER,
     vol.Optional(k.CONF_RESIN_PRICE): NUMBER,
     vol.Optional(k.CONF_WEAR_PRICE): NUMBER,
+    vol.Optional(k.CONF_MONTHLY_BUDGET): NUMBER,
     vol.Optional(k.CONF_NOTIFY): str,
     vol.Optional(k.CONF_NOTIFY_END): bool,
     vol.Optional(k.CONF_NOTIFY_ERROR): bool,
