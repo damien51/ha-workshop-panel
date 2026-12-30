@@ -252,4 +252,11 @@ export default {
   quiet_start: "Quiet hours start",
   quiet_end: "Quiet hours end",
   quiet_allow_errors: "Still notify on errors and pauses",
+  dryer_auto_off: "Turn dryers off automatically",
+  dryer_humidity: "Target humidity (%, 0 = off)",
+  dryer_max_hours: "Safety timeout (h, 0 = off)",
+  pause_alert_min: "Paused too long alert (min, 0 = off)",
+  hot_idle_temp: "Hot while idle alert (°C, 0 = off)",
+  safety_long_pause: "Paused for {minutes} min",
+  safety_hot_idle: "Still hot while idle ({temp} °C)",
 };

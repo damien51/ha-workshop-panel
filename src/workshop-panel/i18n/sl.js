@@ -252,4 +252,11 @@ export default {
   quiet_start: "Začetek tihih ur",
   quiet_end: "Konec tihih ur",
   quiet_allow_errors: "Vseeno obvesti o napakah in premorih",
+  dryer_auto_off: "Samodejno izklopi sušilnike",
+  dryer_humidity: "Ciljna vlažnost (%, 0 = izkl.)",
+  dryer_max_hours: "Varnostna omejitev (h, 0 = izkl.)",
+  pause_alert_min: "Opozorilo dolgega premora (min, 0 = izkl.)",
+  hot_idle_temp: "Opozorilo vroče v mirovanju (°C, 0 = izkl.)",
+  safety_long_pause: "Zaustavljeno {minutes} min",
+  safety_hot_idle: "Še vedno vroče v mirovanju ({temp} °C)",
 };

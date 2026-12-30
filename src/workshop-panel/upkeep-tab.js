@@ -48,7 +48,7 @@ export class WorkshopUpkeep {
     const every = { every_hours: num(data.every_hours), every_jobs: num(data.every_jobs), every_days: num(data.every_days) };
     if (!Object.values(every).some((n) => n > 0)) return;
     const payload = { op: "update", task: form.dataset.task, ...every };
-    if (data.name !== undefined && data.name.trim()) payload.name = data.name.trim();
+    if (data.name?.trim()) payload.name = data.name.trim();
     if (await this._task(payload)) {
       this._ui.editTask = null;
       this._toast(this._t("saved"));

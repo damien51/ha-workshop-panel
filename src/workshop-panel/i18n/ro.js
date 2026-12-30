@@ -252,4 +252,11 @@ export default {
   quiet_start: "Început ore liniștite",
   quiet_end: "Sfârșit ore liniștite",
   quiet_allow_errors: "Notifică totuși erorile și pauzele",
+  dryer_auto_off: "Oprește uscătoarele automat",
+  dryer_humidity: "Umiditate țintă (%, 0 = oprit)",
+  dryer_max_hours: "Timp maxim de siguranță (h, 0 = oprit)",
+  pause_alert_min: "Alertă pauză lungă (min, 0 = oprit)",
+  hot_idle_temp: "Alertă fierbinte în repaus (°C, 0 = oprit)",
+  safety_long_pause: "În pauză de {minutes} min",
+  safety_hot_idle: "Încă fierbinte în repaus ({temp} °C)",
 };

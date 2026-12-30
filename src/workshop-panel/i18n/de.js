@@ -252,4 +252,11 @@ export default {
   quiet_start: "Ruhezeit Start",
   quiet_end: "Ruhezeit Ende",
   quiet_allow_errors: "Fehler und Pausen trotzdem melden",
+  dryer_auto_off: "Trockner automatisch abschalten",
+  dryer_humidity: "Zielfeuchtigkeit (%, 0 = aus)",
+  dryer_max_hours: "Sicherheitszeitlimit (h, 0 = aus)",
+  pause_alert_min: "Warnung bei langer Pause (Min., 0 = aus)",
+  hot_idle_temp: "Warnung heiß im Leerlauf (°C, 0 = aus)",
+  safety_long_pause: "Seit {minutes} Min. pausiert",
+  safety_hot_idle: "Im Leerlauf noch heiß ({temp} °C)",
 };

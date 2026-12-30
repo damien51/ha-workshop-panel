@@ -252,4 +252,11 @@ export default {
   quiet_start: "Csendes időszak kezdete",
   quiet_end: "Csendes időszak vége",
   quiet_allow_errors: "Hibákról és szünetekről továbbra is értesítsen",
+  dryer_auto_off: "Szárítók automatikus kikapcsolása",
+  dryer_humidity: "Célpáratartalom (%, 0 = ki)",
+  dryer_max_hours: "Biztonsági időkorlát (óra, 0 = ki)",
+  pause_alert_min: "Hosszú szünet riasztás (perc, 0 = ki)",
+  hot_idle_temp: "Tétlen melegedés riasztás (°C, 0 = ki)",
+  safety_long_pause: "{minutes} perce szünetel",
+  safety_hot_idle: "Tétlenül is meleg ({temp} °C)",
 };

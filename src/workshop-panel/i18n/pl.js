@@ -252,4 +252,11 @@ export default {
   quiet_start: "Początek ciszy",
   quiet_end: "Koniec ciszy",
   quiet_allow_errors: "Powiadamiaj mimo to o błędach i pauzach",
+  dryer_auto_off: "Automatycznie wyłączaj suszarki",
+  dryer_humidity: "Wilgotność docelowa (%, 0 = wył.)",
+  dryer_max_hours: "Limit bezpieczeństwa (godz., 0 = wył.)",
+  pause_alert_min: "Alert długiej pauzy (min, 0 = wył.)",
+  hot_idle_temp: "Alert gorącej dyszy w spoczynku (°C, 0 = wył.)",
+  safety_long_pause: "Wstrzymane od {minutes} min",
+  safety_hot_idle: "Nadal gorące w spoczynku ({temp} °C)",
 };

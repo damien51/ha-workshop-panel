@@ -252,4 +252,11 @@ export default {
   quiet_start: "Початок тихих годин",
   quiet_end: "Кінець тихих годин",
   quiet_allow_errors: "Усе одно сповіщати про помилки та паузи",
+  dryer_auto_off: "Автоматично вимикати сушарки",
+  dryer_humidity: "Цільова вологість (%, 0 = вимк.)",
+  dryer_max_hours: "Ліміт безпеки (год, 0 = вимк.)",
+  pause_alert_min: "Сповіщення про довгу паузу (хв, 0 = вимк.)",
+  hot_idle_temp: "Сповіщення про нагрів у простої (°C, 0 = вимк.)",
+  safety_long_pause: "На паузі {minutes} хв",
+  safety_hot_idle: "Досі гарячий у простої ({temp} °C)",
 };

@@ -252,4 +252,11 @@ export default {
   quiet_start: "Inizio ore silenziose",
   quiet_end: "Fine ore silenziose",
   quiet_allow_errors: "Notifica comunque errori e pause",
+  dryer_auto_off: "Spegni essiccatori automaticamente",
+  dryer_humidity: "Umidità obiettivo (%, 0 = disattivato)",
+  dryer_max_hours: "Timeout di sicurezza (h, 0 = disattivato)",
+  pause_alert_min: "Avviso pausa prolungata (min, 0 = disattivato)",
+  hot_idle_temp: "Avviso caldo a riposo (°C, 0 = disattivato)",
+  safety_long_pause: "In pausa da {minutes} min",
+  safety_hot_idle: "Ancora caldo a riposo ({temp} °C)",
 };

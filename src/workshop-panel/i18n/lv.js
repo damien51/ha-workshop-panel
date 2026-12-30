@@ -252,4 +252,11 @@ export default {
   quiet_start: "Kluso stundu sākums",
   quiet_end: "Kluso stundu beigas",
   quiet_allow_errors: "Tomēr ziņot par kļūdām un pauzēm",
+  dryer_auto_off: "Automātiski izslēgt žāvētājus",
+  dryer_humidity: "Mērķa mitrums (%, 0 = izsl.)",
+  dryer_max_hours: "Drošības limits (h, 0 = izsl.)",
+  pause_alert_min: "Brīdinājums par ilgu pauzi (min, 0 = izsl.)",
+  hot_idle_temp: "Brīdinājums karsts dīkstāvē (°C, 0 = izsl.)",
+  safety_long_pause: "Pauzēts {minutes} min",
+  safety_hot_idle: "Joprojām karsts dīkstāvē ({temp} °C)",
 };

@@ -252,4 +252,11 @@ export default {
   quiet_start: "Start stille uren",
   quiet_end: "Einde stille uren",
   quiet_allow_errors: "Fouten en pauzes toch melden",
+  dryer_auto_off: "Drogers automatisch uitschakelen",
+  dryer_humidity: "Doelluchtvochtigheid (%, 0 = uit)",
+  dryer_max_hours: "Veiligheidstijd (u, 0 = uit)",
+  pause_alert_min: "Melding lange pauze (min, 0 = uit)",
+  hot_idle_temp: "Melding heet in rust (°C, 0 = uit)",
+  safety_long_pause: "Al {minutes} min gepauzeerd",
+  safety_hot_idle: "Nog heet in rust ({temp} °C)",
 };

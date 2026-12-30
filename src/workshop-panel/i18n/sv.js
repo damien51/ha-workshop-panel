@@ -252,4 +252,11 @@ export default {
   quiet_start: "Start tysta timmar",
   quiet_end: "Slut tysta timmar",
   quiet_allow_errors: "Meddela ändå vid fel och pauser",
+  dryer_auto_off: "Stäng av torkar automatiskt",
+  dryer_humidity: "Målfuktighet (%, 0 = av)",
+  dryer_max_hours: "Säkerhetsgräns (h, 0 = av)",
+  pause_alert_min: "Varning lång paus (min, 0 = av)",
+  hot_idle_temp: "Varning varm i vila (°C, 0 = av)",
+  safety_long_pause: "Pausad i {minutes} min",
+  safety_hot_idle: "Fortfarande varm i vila ({temp} °C)",
 };

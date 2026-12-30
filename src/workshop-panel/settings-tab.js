@@ -5,7 +5,7 @@ import { wsEdited, wsEsc } from "./format.js";
 
 // Entities a role can take, by domain.
 const WS_ROLE_DOMAINS = {
-  switch: ["switch"],
+  switch: ["switch", "fan"],
   light: ["light"],
   camera: ["camera"],
   running: ["binary_sensor"],
@@ -38,7 +38,7 @@ export class WorkshopSettings {
       <div class="cols">
         <div class="col">
           <section class="card"><h2>${this._t("sources_section")}</h2><form data-form="sources">${sources}${save("sources")}</form></section>
-          <section class="card"><h2>${this._t("automations_section")}</h2><form data-form="auto">${toggle("auto_off", this._t("auto_off"))}<div class="grid2">${field("auto_off_temp", this._t("auto_off_temp"), "number", "1")}${field("auto_off_delay", this._t("auto_off_delay"), "number", "1")}</div>${toggle("extractor_follow", this._t("extractor_follow"))}<div class="grid2">${field("extractor_delay", this._t("extractor_delay"), "number", "1")}<label><span class="lbl small">${this._t("air_quality_threshold")}</span><input name="air_quality_threshold" type="number" min="0" step="any" value="${wsEsc(o.air_quality_threshold ?? 0)}"></label></div>${save("auto")}</form></section>
+          <section class="card"><h2>${this._t("automations_section")}</h2><form data-form="auto">${toggle("auto_off", this._t("auto_off"))}<div class="grid2">${field("auto_off_temp", this._t("auto_off_temp"), "number", "1")}${field("auto_off_delay", this._t("auto_off_delay"), "number", "1")}</div>${toggle("extractor_follow", this._t("extractor_follow"))}<div class="grid2">${field("extractor_delay", this._t("extractor_delay"), "number", "1")}<label><span class="lbl small">${this._t("air_quality_threshold")}</span><input name="air_quality_threshold" type="number" min="0" step="any" value="${wsEsc(o.air_quality_threshold ?? 0)}"></label></div>${toggle("dryer_auto_off", this._t("dryer_auto_off"))}<div class="grid2"><label><span class="lbl small">${this._t("dryer_humidity")}</span><input name="dryer_humidity" type="number" min="0" max="100" step="1" value="${wsEsc(o.dryer_humidity ?? 15)}"></label><label><span class="lbl small">${this._t("dryer_max_hours")}</span><input name="dryer_max_hours" type="number" min="0" max="48" step="any" value="${wsEsc(o.dryer_max_hours ?? 6)}"></label></div><div class="grid2"><label><span class="lbl small">${this._t("pause_alert_min")}</span><input name="pause_alert_min" type="number" min="0" max="1440" step="1" value="${wsEsc(o.pause_alert_min ?? 0)}"></label><label><span class="lbl small">${this._t("hot_idle_temp")}</span><input name="hot_idle_temp" type="number" min="0" max="350" step="1" value="${wsEsc(o.hot_idle_temp ?? 0)}"></label></div>${save("auto")}</form></section>
           <section class="card"><h2>${this._t("display_section")}</h2><form data-form="display" class="stack"><label><span class="lbl small">${this._t("hide_header")}</span><select name="hide_header">${hide}</select></label><label><span class="lbl small">${this._t("phone_header")}</span><select name="phone_header">${size}</select></label>${toggle("badge", this._t("badge"))}${save("display")}</form></section>
         </div>
         <div class="col">

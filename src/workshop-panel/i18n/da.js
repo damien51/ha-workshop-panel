@@ -252,4 +252,11 @@ export default {
   quiet_start: "Start på stilletid",
   quiet_end: "Slut på stilletid",
   quiet_allow_errors: "Giv stadig besked om fejl og pauser",
+  dryer_auto_off: "Sluk tørrebokse automatisk",
+  dryer_humidity: "Målfugtighed (%, 0 = fra)",
+  dryer_max_hours: "Sikkerhedsgrænse (t, 0 = fra)",
+  pause_alert_min: "Advarsel ved lang pause (min, 0 = fra)",
+  hot_idle_temp: "Advarsel varm i hvile (°C, 0 = fra)",
+  safety_long_pause: "På pause i {minutes} min",
+  safety_hot_idle: "Stadig varm i hvile ({temp} °C)",
 };

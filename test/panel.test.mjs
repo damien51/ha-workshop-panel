@@ -803,3 +803,23 @@ test("machine breakdown, add job form, low stock filter and quiet hours settings
     assert.ok(settings.includes(`name="${name}"`), name);
   }
 });
+
+test("safety alerts, dryer automations and fan switch role render cleanly", () => {
+  const el = new Panel();
+  el.hass = { ...mockHass("en"), states: { "fan.atelier": { state: "off" } } };
+  el._view = mockView();
+  el._view.alerts.push(
+    { kind: "safety", reason: "long_pause", machine: "m1", name: "P1S", minutes: 45 },
+    { kind: "safety", reason: "hot_idle", machine: "m1", name: "P1S", temp: 195 },
+  );
+  const alerts = el._alerts();
+  assert.match(alerts, /Paused for 45 min/);
+  assert.match(alerts, /Still hot while idle \(195 °C\)/);
+  assert.equal((alerts.match(/class="alert-row bad"/g) || []).length, 3);
+  const settings = el._settingsTab();
+  for (const name of ["dryer_auto_off", "dryer_humidity", "dryer_max_hours", "pause_alert_min", "hot_idle_temp"]) {
+    assert.ok(settings.includes(`name="${name}"`), name);
+  }
+  el._ui.editMachine = "m2";
+  assert.match(el._machineEditor(el._view.machines[1]), /ws-dl-switch_fan.*fan\.atelier/);
+});

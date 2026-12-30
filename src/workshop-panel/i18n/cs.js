@@ -252,4 +252,11 @@ export default {
   quiet_start: "Začátek tichých hodin",
   quiet_end: "Konec tichých hodin",
   quiet_allow_errors: "Přesto upozornit na chyby a pauzy",
+  dryer_auto_off: "Automaticky vypínat sušičky",
+  dryer_humidity: "Cílová vlhkost (%, 0 = vyp.)",
+  dryer_max_hours: "Bezpečnostní limit (h, 0 = vyp.)",
+  pause_alert_min: "Upozornění na dlouhou pauzu (min, 0 = vyp.)",
+  hot_idle_temp: "Upozornění horká v klidu (°C, 0 = vyp.)",
+  safety_long_pause: "Pozastaveno {minutes} min",
+  safety_hot_idle: "Stále horká v klidu ({temp} °C)",
 };

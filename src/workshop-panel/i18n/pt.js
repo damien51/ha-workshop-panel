@@ -252,4 +252,11 @@ export default {
   quiet_start: "Início das horas silenciosas",
   quiet_end: "Fim das horas silenciosas",
   quiet_allow_errors: "Notificar na mesma erros e pausas",
+  dryer_auto_off: "Desligar secadores automaticamente",
+  dryer_humidity: "Humidade alvo (%, 0 = desativado)",
+  dryer_max_hours: "Limite de segurança (h, 0 = desativado)",
+  pause_alert_min: "Alerta pausa longa (min, 0 = desativado)",
+  hot_idle_temp: "Alerta quente em repouso (°C, 0 = desativado)",
+  safety_long_pause: "Em pausa há {minutes} min",
+  safety_hot_idle: "Ainda quente em repouso ({temp} °C)",
 };

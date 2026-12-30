@@ -252,4 +252,11 @@ export default {
   quiet_start: "Почетак тихих сати",
   quiet_end: "Крај тихих сати",
   quiet_allow_errors: "Ипак обавести о грешкама и паузама",
+  dryer_auto_off: "Аутоматски искључи сушаче",
+  dryer_humidity: "Циљна влажност (%, 0 = искључено)",
+  dryer_max_hours: "Сигурносно време (h, 0 = искључено)",
+  pause_alert_min: "Упозорење дуге паузе (min, 0 = искључено)",
+  hot_idle_temp: "Упозорење вруће у мировању (°C, 0 = искључено)",
+  safety_long_pause: "На паузи {minutes} min",
+  safety_hot_idle: "Још вруће у мировању ({temp} °C)",
 };
