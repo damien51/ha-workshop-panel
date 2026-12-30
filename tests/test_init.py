@@ -465,3 +465,157 @@ def test_a_spool_is_compared_with_what_is_left_to_print(state: str, progress: in
         }
         shortage = WorkshopManager._filament_shortage({"planned_g": 200}, view, weights)
         assert (shortage is not None) is short
+
+
+async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) -> None:
+    entry = await _setup(hass)
+    manager = entry.runtime_data
+    mid = manager.machines[0].id
+    manager.data["open"][mid] = {"id": "live1", "machine": mid, "name": "Live"}
+    manager.data["jobs"].append(
+        {"id": "j1", "machine": mid, "name": "One", "end": "2026-12-10T10:00:00+00:00", "result": "finished"}
+    )
+    manager.data["hours"][mid] = 1000.0
+    manager.data["job_counts"][mid] = 2
+    head_ref = "a" * 32
+    manager.data["tasks"].append(
+        {
+            "id": "th1",
+            "machine": mid,
+            "key": "check_nozzle",
+            "name": None,
+            "head": head_ref,
+            "every_hours": 100,
+            "every_jobs": None,
+            "every_days": None,
+            "done_at": "2026-12-01T00:00:00+00:00",
+            "hours_at": 10,
+            "jobs_at": 0,
+            "log": [],
+        }
+    )
+    existing_task = dict(manager.data["tasks"][0])
+    client = await hass_ws_client(hass)
+
+    await client.send_json({"id": 1, "type": f"{DOMAIN}/backup", "op": "export"})
+    exported = await _result(client, 1)
+    assert exported["success"]
+    payload = exported["result"]
+    assert payload["schema"] == 1 and "exported_at" in payload
+    assert len(payload["jobs"]) == 1 and len(payload["tasks"]) == 2
+
+    merge_backup = {
+        "schema": 1,
+        "jobs": [
+            {"id": "j1", "machine": mid, "result": "finished"},
+            {
+                "id": "j2",
+                "machine": mid,
+                "name": "Two",
+                "end": "2026-12-11T10:00:00+00:00",
+                "duration_s": 300,
+                "result": "finished",
+                "note": "x" * 250,
+                "extra_key": "ignored",
+            },
+        ],
+        "tasks": [
+            existing_task,
+            {
+                "id": "th2",
+                "machine": mid,
+                "head": head_ref,
+                "every_hours": 50,
+                "done_at": "2026-12-02T00:00:00+00:00",
+                "hours_at": 5,
+                "jobs_at": 0,
+            },
+            {
+                "id": "t_new",
+                "machine": mid,
+                "name": "Check screws",
+                "every_days": 30,
+                "done_at": "2026-12-02T00:00:00+00:00",
+                "hours_at": 0,
+                "jobs_at": 0,
+            },
+        ],
+        "hours": {mid: 500, "m2": 720},
+        "job_counts": {mid: 5, "m2": 1},
+    }
+    await client.send_json(
+        {"id": 2, "type": f"{DOMAIN}/backup", "op": "import", "mode": "merge", "backup": merge_backup}
+    )
+    merged = await _result(client, 2)
+    assert merged["success"] and merged["result"] == {"jobs": 1, "tasks": 1}
+    assert [j["id"] for j in manager.data["jobs"]] == ["j1", "j2"]
+    assert "extra_key" not in manager.data["jobs"][1] and len(manager.data["jobs"][1]["note"]) == 200
+    assert manager.data["hours"][mid] == 1000.0 and manager.data["hours"]["m2"] == 720.0
+    assert manager.data["job_counts"][mid] == 5 and manager.data["job_counts"]["m2"] == 1
+
+    replace_backup = {
+        "schema": 1,
+        "jobs": [{"id": "j3", "machine": mid, "name": "Three", "result": "failed"}],
+        "tasks": [
+            {
+                "id": "t_rep",
+                "machine": mid,
+                "name": "Oil",
+                "every_days": 7,
+                "done_at": "2026-12-03T00:00:00+00:00",
+            }
+        ],
+        "hours": {mid: 120},
+        "job_counts": {mid: 1},
+    }
+    await client.send_json(
+        {"id": 3, "type": f"{DOMAIN}/backup", "op": "import", "mode": "replace", "backup": replace_backup}
+    )
+    replaced = await _result(client, 3)
+    assert replaced["success"] and replaced["result"] == {"jobs": 1, "tasks": 1}
+    assert [j["id"] for j in manager.data["jobs"]] == ["j3"]
+    assert [t["id"] for t in manager.data["tasks"]] == ["t_rep"]
+    assert manager.data["hours"] == {mid: 120.0} and manager.data["job_counts"] == {mid: 1}
+    assert manager.data["open"][mid]["id"] == "live1"
+
+    bad_cases = [
+        {"type": f"{DOMAIN}/backup", "op": "import"},
+        {"type": f"{DOMAIN}/backup", "op": "import", "backup": {"schema": 99, "jobs": [], "tasks": []}},
+        {
+            "type": f"{DOMAIN}/backup",
+            "op": "import",
+            "backup": {"schema": 1, "jobs": [], "tasks": [], "hours": {mid: -1}},
+        },
+        {
+            "type": f"{DOMAIN}/backup",
+            "op": "import",
+            "backup": {"schema": 1, "jobs": [{"id": "x", "machine": mid, "result": "bad"}], "tasks": []},
+        },
+        {
+            "type": f"{DOMAIN}/backup",
+            "op": "import",
+            "backup": {
+                "schema": 1,
+                "jobs": [{"id": "x", "machine": mid, "result": "finished", "cost": float("inf")}],
+                "tasks": [],
+            },
+        },
+        {
+            "type": f"{DOMAIN}/backup",
+            "op": "import",
+            "backup": {
+                "schema": 1,
+                "jobs": [],
+                "tasks": [{"id": "t", "machine": mid, "done_at": "2026-12-01T00:00:00+00:00"}],
+            },
+        },
+        {
+            "type": f"{DOMAIN}/backup",
+            "op": "import",
+            "backup": {"schema": 1, "jobs": [], "tasks": [], "job_counts": {mid: True}},
+        },
+    ]
+    for msg_id, bad in enumerate(bad_cases, start=10):
+        await client.send_json({"id": msg_id, **bad})
+        resp = await _result(client, msg_id)
+        assert not resp["success"] and resp["error"]["code"] == "invalid"

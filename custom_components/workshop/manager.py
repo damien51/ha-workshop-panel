@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from copy import deepcopy
 from datetime import datetime, timedelta
 from math import ceil, isfinite
 from typing import Any
@@ -90,6 +91,134 @@ def _format_duration(seconds: float) -> str:
     total_min = max(0, round(seconds / 60))
     hours, mins = divmod(total_min, 60)
     return f"{hours} h {mins:02d}" if hours else f"{mins} min"
+
+
+_BACKUP_MAX_TASKS = 200
+_BACKUP_JOB_NUMS = (
+    "duration_s",
+    "material_g",
+    "energy_kwh",
+    "cost",
+    "cost_material",
+    "cost_energy",
+    "cost_wear",
+    "paused_s",
+)
+_BACKUP_RESULTS = ("finished", "failed", "cancelled")
+
+
+def _nonneg_float(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not isfinite(value) or value < 0:
+        raise ValueError(f"Invalid {label}")
+    return float(value)
+
+
+def _strict_nonneg_int(value: Any, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"Invalid {label}")
+    return value
+
+
+def _nonempty_str(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Invalid {label}")
+    return value.strip()
+
+
+def _validate_backup_job(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid job entry")
+    result = raw.get("result")
+    if result not in _BACKUP_RESULTS:
+        raise ValueError("Invalid job result")
+    job: dict[str, Any] = {
+        "id": _nonempty_str(raw.get("id"), "job id"),
+        "machine": _nonempty_str(raw.get("machine"), "job machine"),
+        "result": result,
+    }
+    for key in ("name", "start", "end"):
+        if key in raw and raw[key] is not None:
+            if not isinstance(raw[key], str):
+                raise ValueError(f"Invalid job {key}")
+            job[key] = raw[key]
+    for key in _BACKUP_JOB_NUMS:
+        if key in raw:
+            job[key] = None if raw[key] is None else _nonneg_float(raw[key], f"job {key}")
+    if "material_unit" in raw and raw["material_unit"] is not None:
+        if raw["material_unit"] not in ("g", "ml"):
+            raise ValueError("Invalid job material_unit")
+        job["material_unit"] = raw["material_unit"]
+    if "manual" in raw and raw["manual"] is not None:
+        if not isinstance(raw["manual"], bool):
+            raise ValueError("Invalid job manual")
+        job["manual"] = raw["manual"]
+    if "note" in raw and raw["note"] is not None:
+        if not isinstance(raw["note"], str):
+            raise ValueError("Invalid job note")
+        if note := raw["note"].strip()[:200]:
+            job["note"] = note
+    return job
+
+
+def _validate_backup_task(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid task entry")
+    task: dict[str, Any] = {
+        "id": _nonempty_str(raw.get("id"), "task id"),
+        "machine": _nonempty_str(raw.get("machine"), "task machine"),
+        "done_at": _nonempty_str(raw.get("done_at"), "task done_at"),
+        "hours_at": _nonneg_float(raw.get("hours_at", 0), "task hours_at"),
+        "jobs_at": _strict_nonneg_int(raw.get("jobs_at", 0), "task jobs_at"),
+    }
+    for key in ("key", "name"):
+        val = raw.get(key)
+        if val is not None and not isinstance(val, str):
+            raise ValueError(f"Invalid task {key}")
+        task[key] = val
+    if (head := raw.get("head")) is not None:
+        task["head"] = _nonempty_str(head, "task head")
+    eh = raw.get("every_hours")
+    ej = raw.get("every_jobs")
+    ed = raw.get("every_days")
+    task["every_hours"] = None if eh is None else _nonneg_float(eh, "task every_hours")
+    task["every_jobs"] = None if ej is None else _strict_nonneg_int(ej, "task every_jobs")
+    task["every_days"] = None if ed is None else _strict_nonneg_int(ed, "task every_days")
+    if not has_interval(task):
+        raise ValueError("Task missing interval")
+    log = raw.get("log", [])
+    if not isinstance(log, list) or len(log) > 10 or not all(isinstance(item, str) for item in log):
+        raise ValueError("Invalid task log")
+    task["log"] = list(log)
+    return task
+
+
+def _validate_backup(backup: Any) -> dict[str, Any]:
+    if not isinstance(backup, dict):
+        raise ValueError("Backup must be an object")
+    schema = backup.get("schema")
+    if isinstance(schema, bool) or schema != 1:
+        raise ValueError("Unsupported backup schema")
+    raw_jobs = backup.get("jobs")
+    raw_tasks = backup.get("tasks")
+    if not isinstance(raw_jobs, list) or len(raw_jobs) > k.HISTORY_MAX:
+        raise ValueError("Invalid backup jobs")
+    if not isinstance(raw_tasks, list) or len(raw_tasks) > _BACKUP_MAX_TASKS:
+        raise ValueError("Invalid backup tasks")
+    raw_hours = backup.get("hours", {})
+    raw_counts = backup.get("job_counts", {})
+    if not isinstance(raw_hours, dict) or not isinstance(raw_counts, dict):
+        raise ValueError("Invalid backup counters")
+    hours = {_nonempty_str(mid, "hours key"): _nonneg_float(val, "hours value") for mid, val in raw_hours.items()}
+    job_counts = {
+        _nonempty_str(mid, "job_counts key"): _strict_nonneg_int(val, "job_counts value")
+        for mid, val in raw_counts.items()
+    }
+    return {
+        "jobs": [_validate_backup_job(item) for item in raw_jobs],
+        "tasks": [_validate_backup_task(item) for item in raw_tasks],
+        "hours": hours,
+        "job_counts": job_counts,
+    }
 
 
 class WorkshopManager:
@@ -1024,6 +1153,67 @@ class WorkshopManager:
         if isinstance(extractors_on, list) and machine_id in extractors_on:
             extractors_on.remove(machine_id)
         await self._save_now()
+
+    def export_backup(self) -> dict[str, Any]:
+        """Return a JSON-serializable snapshot of workshop history, upkeep tasks and counters."""
+        return {
+            "schema": 1,
+            "exported_at": dt_util.utcnow().isoformat(),
+            "jobs": deepcopy(self.data.get("jobs", [])),
+            "tasks": deepcopy(self.data.get("tasks", [])),
+            "hours": dict(self.data.get("hours", {})),
+            "job_counts": dict(self.data.get("job_counts", {})),
+        }
+
+    async def async_import_backup(self, backup: Any, mode: str = "merge") -> dict[str, int]:
+        """Validate and merge or replace stored jobs, tasks and machine counters without touching open jobs."""
+        if mode not in ("merge", "replace"):
+            raise ValueError("Invalid import mode")
+        clean = _validate_backup(backup)
+        if mode == "replace":
+            jobs = clean["jobs"]
+            jobs.sort(key=lambda item: item.get("end") or "")
+            del jobs[: -k.HISTORY_MAX]
+            self.data["jobs"] = jobs
+            self.data["tasks"] = clean["tasks"]
+            self.data["hours"] = clean["hours"]
+            self.data["job_counts"] = clean["job_counts"]
+            added_jobs = len(jobs)
+            added_tasks = len(clean["tasks"])
+        else:
+            jobs = self.data.setdefault("jobs", [])
+            seen_jobs = {j.get("id") for j in jobs}
+            added_jobs = 0
+            for job in clean["jobs"]:
+                if job["id"] in seen_jobs:
+                    continue
+                jobs.append(job)
+                seen_jobs.add(job["id"])
+                added_jobs += 1
+            jobs.sort(key=lambda item: item.get("end") or "")
+            del jobs[: -k.HISTORY_MAX]
+            tasks: list[dict[str, Any]] = self.data.setdefault("tasks", [])
+            seen_tasks = {t.get("id") for t in tasks}
+            seen_heads = {(t.get("machine"), t.get("head")) for t in tasks if t.get("head")}
+            added_tasks = 0
+            for task in clean["tasks"]:
+                head_key = (task["machine"], task["head"]) if task.get("head") else None
+                if task["id"] in seen_tasks or (head_key is not None and head_key in seen_heads):
+                    continue
+                tasks.append(task)
+                seen_tasks.add(task["id"])
+                if head_key is not None:
+                    seen_heads.add(head_key)
+                added_tasks += 1
+            hours: dict[str, float] = self.data.setdefault("hours", {})
+            for mid, val in clean["hours"].items():
+                hours[mid] = max(float(hours.get(mid, 0)), val)
+            counts: dict[str, int] = self.data.setdefault("job_counts", {})
+            for mid, val in clean["job_counts"].items():
+                counts[mid] = max(int(counts.get(mid, 0)), val)
+        await self._save_now()
+        await self.async_refresh()
+        return {"jobs": added_jobs, "tasks": added_tasks}
 
     def diagnostics(self) -> dict[str, Any]:
         return {

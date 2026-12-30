@@ -88,7 +88,7 @@ def _manager(hass: HomeAssistant) -> Any:
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for command in (ws_subscribe, ws_action, ws_settings, ws_machine, ws_machine_delete, ws_task, ws_job):
+    for command in (ws_subscribe, ws_action, ws_settings, ws_machine, ws_machine_delete, ws_task, ws_job, ws_backup):
         websocket_api.async_register_command(hass, command)
 
 
@@ -273,3 +273,31 @@ async def ws_task(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 @websocket_api.async_response
 async def ws_job(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     await _run_item_op(hass, connection, msg, "job", lambda manager: manager.async_job)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{k.DOMAIN}/backup",
+        vol.Required("op"): vol.In(("export", "import")),
+        vol.Optional("mode", default="merge"): vol.In(("merge", "replace")),
+        vol.Optional("backup"): dict,
+    }
+)
+@websocket_api.async_response
+async def ws_backup(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    if (manager := _manager(hass)) is None:
+        _not_loaded(connection, msg)
+        return
+    if msg["op"] == "export":
+        connection.send_result(msg["id"], manager.export_backup())
+        return
+    if "backup" not in msg:
+        connection.send_error(msg["id"], "invalid", "backup is required")
+        return
+    try:
+        result = await manager.async_import_backup(msg["backup"], msg["mode"])
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid", str(err))
+        return
+    connection.send_result(msg["id"], result)
