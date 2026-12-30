@@ -186,6 +186,7 @@ async def test_dryer_auto_off_on_humidity_and_timeout(hass: HomeAssistant, freez
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert [c.data["entity_id"] for c in off] == ["switch.d1"]
+    hass.states.async_set("switch.d1", "off")
     freezer.tick(timedelta(hours=6, minutes=1))
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()

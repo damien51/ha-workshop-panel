@@ -257,9 +257,7 @@ def match_roles(entries: Iterable[er.RegistryEntry]) -> dict[str, str]:
             entry.domain == "switch"
             and "switch" not in roles
             and re.search(r"power|plug|outlet|socket", entry.entity_id)
-        ):
-            roles["switch"] = entry.entity_id
-        elif entry.domain == "fan" and "switch" not in roles:
+        ) or (entry.domain == "fan" and "switch" not in roles):
             roles["switch"] = entry.entity_id
     return roles
 

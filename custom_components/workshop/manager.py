@@ -479,6 +479,7 @@ class WorkshopManager:
         by_id = {m.id: m for m in self.machines}
         active: list[dict[str, Any]] = []
         live_keys: set[tuple[str, str]] = set()
+
         async def _emit(
             mid: str, name: str, reason: str, detail: dict[str, Any], view: dict[str, Any], machine: Machine
         ) -> None:
