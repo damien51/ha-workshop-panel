@@ -54,7 +54,7 @@ export default {
   free_stock: "Stoc",
   in_use: "În uz",
   empty: "Gol",
-  no_machines: "Nicio mașină găsită încă. Mașinile Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel și xTool apar singure; adăugați-le pe celelalte în Setări.",
+  no_machines: "Nicio mașină găsită încă. Mașinile Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, AC Infinity, Dremel și xTool apar singure; adăugați-le pe celelalte în Setări.",
   progress: "Progres",
   end: "Sfârșit",
   time_left: "încă {t}",

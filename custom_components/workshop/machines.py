@@ -257,7 +257,7 @@ def match_roles(entries: Iterable[er.RegistryEntry]) -> dict[str, str]:
             entry.domain == "switch"
             and "switch" not in roles
             and re.search(r"power|plug|outlet|socket", entry.entity_id)
-        ) or (entry.domain == "fan" and "switch" not in roles):
+        ):
             roles["switch"] = entry.entity_id
     return roles
 
@@ -298,7 +298,7 @@ def discover(hass: HomeAssistant) -> list[Machine]:
             name=device.name_by_user or device.name or model or domain,
             kind=machine_kind(domain, model),
             brand=k.KNOWN_INTEGRATIONS[domain][1]
-            if domain not in ("octoprint", "moonraker", "repetier")
+            if domain not in ("octoprint", "moonraker")
             else (device.manufacturer or ""),
             model=model,
             integration=domain,
@@ -317,6 +317,11 @@ def discover(hass: HomeAssistant) -> list[Machine]:
                 if e.entity_id not in machine.equipment.values() and e.translation_key != "target_chamber_temp"
             ]
         machine.entities = match_roles(entries)
+        # An extractor or a dryer is its fan. The fans of a printer cool the print: they never tell nor cut its power.
+        if machine.kind in (k.KIND_EXTRACTOR, k.KIND_DRYER) and "switch" not in machine.entities:
+            fan = min((e.entity_id for e in entries if e.domain == "fan"), default=None)
+            if fan is not None:
+                machine.entities["switch"] = fan
         if domain == "bambu_lab":
             for sensor in entries:
                 if sensor.domain == "sensor" and sensor.translation_key in ("bed_temp", "chamber_temp", "nozzle_temp"):

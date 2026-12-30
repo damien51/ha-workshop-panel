@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "workshop"
-VERSION: Final = "1.9.1"
+VERSION: Final = "1.10.0"
 PANEL_URL: Final = "workshop"
 PANEL_ICON: Final = "mdi:hammer-wrench"
 STORAGE_VERSION: Final = 1
@@ -78,7 +78,6 @@ KNOWN_INTEGRATIONS: Final = {
     "flashforge": (KIND_PRINTER, "FlashForge"),
     "flashforge_adventurer_5": (KIND_PRINTER, "FlashForge"),
     "ultimaker": (KIND_PRINTER, "UltiMaker"),
-    "repetier": (KIND_PRINTER, "Repetier"),
     "xtool": (KIND_LASER, "xTool"),
     "ac_infinity": (KIND_EXTRACTOR, "AC Infinity"),
 }

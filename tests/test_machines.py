@@ -381,19 +381,7 @@ async def test_new_known_integrations_discovery(hass: HomeAssistant) -> None:
         "MK4S",
         [("sensor", "mk4s_state"), ("sensor", "mk4s_progress")],
     )
-    rep_entry = MockConfigEntry(domain="repetier")
-    rep_entry.add_to_hass(hass)
-    rep_dev = dr.async_get(hass).async_get_or_create(
-        config_entry_id=rep_entry.entry_id,
-        identifiers={("repetier", "rep1")},
-        name="Rep1",
-        model="V2",
-        manufacturer="Voron",
-    )
     reg = er.async_get(hass)
-    reg.async_get_or_create(
-        "sensor", "repetier", "rep1_current_state", suggested_object_id="rep1_current_state", device_id=rep_dev.id
-    )
     ac_entry = MockConfigEntry(domain="ac_infinity")
     ac_entry.add_to_hass(hass)
     ac_dev = dr.async_get(hass).async_get_or_create(
@@ -432,9 +420,23 @@ async def test_new_known_integrations_discovery(hass: HomeAssistant) -> None:
     assert by["prusa_connect"].kind == k.KIND_PRINTER and by["prusa_connect"].brand == "Prusa"
     assert by["prusa_connect"].entities["status"] == "sensor.mk4s_state"
     assert by["prusa_connect"].entities["progress"] == "sensor.mk4s_progress"
-    assert by["repetier"].kind == k.KIND_PRINTER and by["repetier"].brand == "Voron"
-    assert by["repetier"].entities["status"] == "sensor.rep1_current_state"
     assert by["ac_infinity"].kind == k.KIND_EXTRACTOR and by["ac_infinity"].brand == "AC Infinity"
     assert by["ac_infinity"].entities["switch"] == "fan.ac_fan"
     assert by["ac_infinity"].entities["temperature"] == "sensor.ac_temp"
     assert by["ac_infinity"].entities["humidity"] == "sensor.ac_hum"
+
+
+async def test_the_fans_of_a_printer_are_not_its_power(hass: HomeAssistant) -> None:
+    """A part cooling fan at rest made an idle printer look offline, and was « turned off » in place of its plug."""
+    _device(
+        hass,
+        "bambu_lab",
+        "P1S",
+        "P1S",
+        [("sensor", "p1s_print_status"), ("fan", "p1s_aux_fan"), ("switch", "p1s_smart_plug")],
+    )
+    hass.states.async_set("sensor.p1s_print_status", "idle")
+    hass.states.async_set("fan.p1s_aux_fan", "off")
+    (printer,) = all_machines(hass, {})
+    assert printer.entities["switch"] == "switch.p1s_smart_plug"
+    assert machine_state(hass, printer) == k.STATE_IDLE

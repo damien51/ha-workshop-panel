@@ -54,7 +54,7 @@ export default {
   free_stock: "Stock",
   in_use: "En service",
   empty: "Vide",
-  no_machines: "Aucune machine trouvée. Les machines Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel et xTool apparaissent d'elles-mêmes ; ajoutez les autres dans Réglages.",
+  no_machines: "Aucune machine trouvée. Les machines Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, AC Infinity, Dremel et xTool apparaissent d'elles-mêmes ; ajoutez les autres dans Réglages.",
   progress: "Progression",
   end: "Fin",
   time_left: "encore {t}",

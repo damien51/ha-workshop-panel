@@ -54,7 +54,7 @@ export default {
   free_stock: "Krājums",
   in_use: "Lietošanā",
   empty: "Tukšs",
-  no_machines: "Vēl nav atrasta neviena mašīna. Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel un xTool mašīnas parādās pašas; pārējās pievienojiet Iestatījumos.",
+  no_machines: "Vēl nav atrasta neviena mašīna. Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, AC Infinity, Dremel un xTool mašīnas parādās pašas; pārējās pievienojiet Iestatījumos.",
   progress: "Progress",
   end: "Beigas",
   time_left: "vēl {t}",

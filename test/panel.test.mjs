@@ -905,7 +905,6 @@ test("new integrations resolve their labels and extractor drawing", () => {
     ["flashforge_adventurer_5", "FlashForge"],
     ["ultimaker", "UltiMaker"],
     ["prusa_connect", "Prusa Connect"],
-    ["repetier", "Repetier"],
     ["ac_infinity", "AC Infinity"],
   ]) {
     assert.equal(el._integration({ manual: false, integration: domain }), label, domain);

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import uuid
 from copy import deepcopy
 from datetime import datetime, timedelta
@@ -104,6 +105,7 @@ _BACKUP_JOB_NUMS = (
     "cost_wear",
     "paused_s",
 )
+_BACKUP_ID = re.compile(r"[\w.:-]{1,100}")
 _BACKUP_RESULTS = ("finished", "failed", "cancelled")
 
 
@@ -125,6 +127,21 @@ def _nonempty_str(value: Any, label: str) -> str:
     return value.strip()
 
 
+def _backup_id(value: Any, label: str) -> str:
+    """An id of a job, a task or a machine: the panel writes it in its page, as it is."""
+    if not isinstance(value, str) or not _BACKUP_ID.fullmatch(value):
+        raise ValueError(f"Invalid {label}")
+    return value
+
+
+def _backup_date(value: Any, label: str) -> str:
+    """A date with its time zone: one without could not be compared with the others."""
+    parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    if parsed is None:
+        raise ValueError(f"Invalid {label}")
+    return dt_util.as_utc(parsed).isoformat()
+
+
 def _validate_backup_job(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ValueError("Invalid job entry")
@@ -132,15 +149,17 @@ def _validate_backup_job(raw: Any) -> dict[str, Any]:
     if result not in _BACKUP_RESULTS:
         raise ValueError("Invalid job result")
     job: dict[str, Any] = {
-        "id": _nonempty_str(raw.get("id"), "job id"),
-        "machine": _nonempty_str(raw.get("machine"), "job machine"),
+        "id": _backup_id(raw.get("id"), "job id"),
+        "machine": _backup_id(raw.get("machine"), "job machine"),
+        "end": _backup_date(raw.get("end"), "job end"),
         "result": result,
     }
-    for key in ("name", "start", "end"):
-        if key in raw and raw[key] is not None:
-            if not isinstance(raw[key], str):
-                raise ValueError(f"Invalid job {key}")
-            job[key] = raw[key]
+    if raw.get("start") is not None:
+        job["start"] = _backup_date(raw["start"], "job start")
+    if raw.get("name") is not None:
+        if not isinstance(raw["name"], str):
+            raise ValueError("Invalid job name")
+        job["name"] = raw["name"]
     for key in _BACKUP_JOB_NUMS:
         if key in raw:
             job[key] = None if raw[key] is None else _nonneg_float(raw[key], f"job {key}")
@@ -164,9 +183,9 @@ def _validate_backup_task(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ValueError("Invalid task entry")
     task: dict[str, Any] = {
-        "id": _nonempty_str(raw.get("id"), "task id"),
-        "machine": _nonempty_str(raw.get("machine"), "task machine"),
-        "done_at": _nonempty_str(raw.get("done_at"), "task done_at"),
+        "id": _backup_id(raw.get("id"), "task id"),
+        "machine": _backup_id(raw.get("machine"), "task machine"),
+        "done_at": _backup_date(raw.get("done_at"), "task done_at"),
         "hours_at": _nonneg_float(raw.get("hours_at", 0), "task hours_at"),
         "jobs_at": _strict_nonneg_int(raw.get("jobs_at", 0), "task jobs_at"),
     }
@@ -186,9 +205,9 @@ def _validate_backup_task(raw: Any) -> dict[str, Any]:
     if not has_interval(task):
         raise ValueError("Task missing interval")
     log = raw.get("log", [])
-    if not isinstance(log, list) or len(log) > 10 or not all(isinstance(item, str) for item in log):
+    if not isinstance(log, list) or len(log) > 10:
         raise ValueError("Invalid task log")
-    task["log"] = list(log)
+    task["log"] = [_backup_date(item, "task log") for item in log]
     return task
 
 
@@ -208,9 +227,9 @@ def _validate_backup(backup: Any) -> dict[str, Any]:
     raw_counts = backup.get("job_counts", {})
     if not isinstance(raw_hours, dict) or not isinstance(raw_counts, dict):
         raise ValueError("Invalid backup counters")
-    hours = {_nonempty_str(mid, "hours key"): _nonneg_float(val, "hours value") for mid, val in raw_hours.items()}
+    hours = {_backup_id(mid, "hours key"): _nonneg_float(val, "hours value") for mid, val in raw_hours.items()}
     job_counts = {
-        _nonempty_str(mid, "job_counts key"): _strict_nonneg_int(val, "job_counts value")
+        _backup_id(mid, "job_counts key"): _strict_nonneg_int(val, "job_counts value")
         for mid, val in raw_counts.items()
     }
     return {
@@ -511,18 +530,18 @@ class WorkshopManager:
         timeline = [j for j in jobs if (dt_util.parse_datetime(j.get("end") or "") or now) >= today]
         timeline += [{**j, "end": None, "result": "running"} for j in self.data["open"].values()]
         resin_machines = {v["id"] for v in views if v["kind"] == k.KIND_RESIN}
-        prev_windows = {
-            "today": (today - timedelta(days=1), today),
-            "week": (starts["week"] - timedelta(days=7), starts["week"]),
-            "days30": (starts["days30"] - timedelta(days=30), starts["days30"]),
-            "month": (previous_month_start(now), starts["month"]),
+        # A period still going on is compared with the same part of the one before, not with the whole of it.
+        prev_starts = {
+            "today": today - timedelta(days=1),
+            "week": starts["week"] - timedelta(days=7),
+            "days30": starts["days30"] - timedelta(days=30),
+            "month": previous_month_start(now),
         }
         stats: dict[str, dict[str, Any]] = {}
         for key, start in starts.items():
             cur = period_stats(recent, start, resin_machines)
-            if key in prev_windows:
-                p_start, p_end = prev_windows[key]
-                prev = period_stats(jobs, p_start, resin_machines, until=p_end)
+            if (p_start := prev_starts.get(key)) is not None:
+                prev = period_stats(jobs, p_start, resin_machines, until=min(p_start + (now - start), start))
                 if prev["jobs"] > 0:
                     cur["prev_cost"] = prev["cost"]
                     cur["prev_hours"] = prev["hours"]
@@ -649,16 +668,17 @@ class WorkshopManager:
             if machine.kind != k.KIND_DRYER or "switch" not in machine.entities:
                 continue
             eid = machine.entities["switch"]
-            if not options[k.CONF_DRYER_AUTO_OFF] or not view["switch_on"]:
+            if not options[k.CONF_DRYER_AUTO_OFF] or self.hass.states.is_state(eid, "off"):
                 dryer_since.pop(view["id"], None)
+                continue
+            if not view["switch_on"]:  # unavailable for a moment: the time already run still counts
                 continue
             since = dt_util.parse_datetime(dryer_since.setdefault(view["id"], now.isoformat())) or now
             hum_limit = float(options[k.CONF_DRYER_HUMIDITY])
             max_h = float(options[k.CONF_DRYER_MAX_HOURS])
             dry_enough = hum_limit > 0 and view.get("humidity") is not None and view["humidity"] <= hum_limit
             timed_out = max_h > 0 and now - since >= timedelta(hours=max_h)
-            if dry_enough or timed_out:
-                del dryer_since[view["id"]]
+            if dry_enough or timed_out:  # asked again at each evaluation until the dryer is really off
                 await self._call(_power_domain(eid), "turn_off", eid)
         extractors = [m for m in self.machines if m.kind == k.KIND_EXTRACTOR and "switch" in m.entities]
         aq_limit = float(options.get(k.CONF_AIR_QUALITY_THRESHOLD) or 0)

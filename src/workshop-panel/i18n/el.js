@@ -54,7 +54,7 @@ export default {
   free_stock: "Απόθεμα",
   in_use: "Σε χρήση",
   empty: "Άδειο",
-  no_machines: "Δεν βρέθηκε ακόμα μηχάνημα. Τα μηχανήματα Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel και xTool εμφανίζονται μόνα τους· προσθέστε τα υπόλοιπα στις Ρυθμίσεις.",
+  no_machines: "Δεν βρέθηκε ακόμα μηχάνημα. Τα μηχανήματα Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, AC Infinity, Dremel και xTool εμφανίζονται μόνα τους· προσθέστε τα υπόλοιπα στις Ρυθμίσεις.",
   progress: "Πρόοδος",
   end: "Τέλος",
   time_left: "ακόμη {t}",

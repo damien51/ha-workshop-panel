@@ -54,7 +54,7 @@ export default {
   free_stock: "Készlet",
   in_use: "Használatban",
   empty: "Üres",
-  no_machines: "Még nem található gép. A Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel és xTool gépei maguktól megjelennek; a többit a Beállításokban adja hozzá.",
+  no_machines: "Még nem található gép. A Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, AC Infinity, Dremel és xTool gépei maguktól megjelennek; a többit a Beállításokban adja hozzá.",
   progress: "Haladás",
   end: "Befejezés",
   time_left: "még {t}",

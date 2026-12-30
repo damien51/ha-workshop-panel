@@ -507,7 +507,7 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
     merge_backup = {
         "schema": 1,
         "jobs": [
-            {"id": "j1", "machine": mid, "result": "finished"},
+            {"id": "j1", "machine": mid, "end": "2026-12-10T10:00:00+00:00", "result": "finished"},
             {
                 "id": "j2",
                 "machine": mid,
@@ -555,7 +555,7 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
 
     replace_backup = {
         "schema": 1,
-        "jobs": [{"id": "j3", "machine": mid, "name": "Three", "result": "failed"}],
+        "jobs": [{"id": "j3", "machine": mid, "name": "Three", "end": "2026-12-12T10:00:00+00:00", "result": "failed"}],
         "tasks": [
             {
                 "id": "t_rep",
@@ -627,3 +627,46 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
     }
     with pytest.raises(ValueError):
         await manager.async_import_backup(inf_backup)
+
+
+async def test_backup_dates_and_ids(hass: HomeAssistant) -> None:
+    """A date without a time zone would stop every evaluation; an id is written in the panel's page."""
+    manager = (await _setup(hass)).runtime_data
+    job = {"id": "j", "machine": "m", "result": "finished", "end": "2026-12-01T10:00:00"}
+    task = {"id": "t", "machine": "m", "every_days": 3, "done_at": "2026-12-01T10:00:00"}
+    await manager.async_import_backup({"schema": 1, "jobs": [job], "tasks": [task]})
+    assert dt_util.parse_datetime(manager.data["jobs"][-1]["end"]).tzinfo is not None
+    assert dt_util.parse_datetime(manager.data["tasks"][-1]["done_at"]).tzinfo is not None
+    kept = len(manager.data["jobs"]), len(manager.data["tasks"])
+    for jobs, tasks in (
+        ([{**job, "end": "yesterday"}], []),
+        ([{**job, "end": None}], []),
+        ([{**job, "id": '"><img src=x>'}], []),
+        ([], [{**task, "id": '"><img src=x>'}]),
+        ([], [{**task, "log": ["soon"]}]),
+    ):
+        with pytest.raises(ValueError):
+            await manager.async_import_backup({"schema": 1, "jobs": jobs, "tasks": tasks}, "replace")
+    assert (len(manager.data["jobs"]), len(manager.data["tasks"])) == kept
+
+
+async def test_trends_compare_the_same_part_of_the_period(hass: HomeAssistant, freezer) -> None:
+    """At noon, today is compared with yesterday until noon, not with the whole of yesterday."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to("2026-12-16T12:00:00+00:00")
+    manager = (await _setup(hass)).runtime_data
+    ends_and_costs = {
+        "2026-11-10T09:00:00+00:00": 4,
+        "2026-11-28T09:00:00+00:00": 50,
+        "2026-12-15T09:00:00+00:00": 2,
+        "2026-12-15T20:00:00+00:00": 30,
+        "2026-12-16T09:00:00+00:00": 3,
+    }
+    manager.data["jobs"] = [
+        {"id": end, "machine": "m", "result": "finished", "end": end, "duration_s": 3600, "cost": cost}
+        for end, cost in ends_and_costs.items()
+    ]
+    await manager.async_refresh()
+    stats = manager.view["stats"]
+    assert stats["today"]["prev_cost"] == 2
+    assert stats["month"]["prev_cost"] == 4

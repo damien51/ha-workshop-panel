@@ -460,7 +460,15 @@ export class WorkshopPanel extends HTMLElement {
   _closeDialog() {
     if (!this._confirm) return;
     this._confirm = null;
-    this._render();
+    this._pendingBackup = null;
+    this._drawDialog();
+  }
+
+  // The question alone: the page behind it, its scroll and what is being typed in it stay as they are.
+  _drawDialog() {
+    const main = this.shadowRoot.querySelector("main");
+    if (main) this._syncDialog(main);
+    else this._render();
   }
 
   _dialog() {

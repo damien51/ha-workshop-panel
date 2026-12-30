@@ -187,10 +187,23 @@ async def test_dryer_auto_off_on_humidity_and_timeout(hass: HomeAssistant, freez
     await hass.async_block_till_done()
     assert [c.data["entity_id"] for c in off] == ["switch.d1"]
     hass.states.async_set("switch.d1", "off")
-    freezer.tick(timedelta(hours=6, minutes=1))
+    # A plug that drops off the network for a moment does not start the safety time again.
+    freezer.tick(timedelta(hours=3))
+    hass.states.async_set("switch.d2", "unavailable")
+    await entry.runtime_data.async_refresh()
+    hass.states.async_set("switch.d2", "on")
+    freezer.tick(timedelta(hours=3, minutes=1))
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    assert [c.data["entity_id"] for c in off] == ["switch.d1", "switch.d2"]
+    assert {c.data["entity_id"] for c in off} == {"switch.d1", "switch.d2"}
+    # Still on, the order was lost: it is given again.
+    given = len(off)
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert len(off) > given and off[-1].data["entity_id"] == "switch.d2"
+    hass.states.async_set("switch.d2", "off")
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.auto["dryer_since"] == {}
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

@@ -54,7 +54,7 @@ export default {
   free_stock: "Zásoba",
   in_use: "Používa sa",
   empty: "Prázdna",
-  no_machines: "Zatiaľ sa nenašiel žiadny stroj. Stroje Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel a xTool sa zobrazia samy; ostatné pridajte v Nastaveniach.",
+  no_machines: "Zatiaľ sa nenašiel žiadny stroj. Stroje Bambu Lab, OctoPrint, Klipper (Moonraker), PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, AC Infinity, Dremel a xTool sa zobrazia samy; ostatné pridajte v Nastaveniach.",
   progress: "Priebeh",
   end: "Koniec",
   time_left: "ešte {t}",

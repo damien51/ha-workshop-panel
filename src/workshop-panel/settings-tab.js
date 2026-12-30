@@ -150,7 +150,7 @@ export class WorkshopSettings {
       const found = this._view.machines.find((m) => m.id === machine);
       if (!found) return;
       this._confirm = { text: `${[found.name, this._t("delete")].filter(Boolean).join(" · ")} ?`, action: "delete_machine", data: { machine } };
-      this._render();
+      this._drawDialog();
       return;
     }
     this._closeDialog();
@@ -229,14 +229,13 @@ export class WorkshopSettings {
       action: "backup_apply",
       data: { mode: this._ui.backupMode || "merge" },
     };
-    this._render();
+    this._drawDialog();
   }
 
   async _do_backup_apply(el) {
     const { confirmed, mode } = el.dataset;
     const backup = this._pendingBackup;
     if (!confirmed || !backup) return;
-    this._pendingBackup = null;
     this._closeDialog();
     try {
       const res = await this._ws({ type: "workshop/backup", op: "import", mode: mode === "replace" ? "replace" : "merge", backup });
