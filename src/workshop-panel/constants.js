@@ -10,13 +10,19 @@ export const WS_INTEGRATIONS = {
   octoprint: "OctoPrint",
   moonraker: "Moonraker",
   prusalink: "PrusaLink",
+  prusa_connect: "Prusa Connect",
   ha_creality_ws: "Creality",
   creality_control: "Creality",
   snapmaker: "Snapmaker",
   elegoo_printer: "Elegoo",
   anycubic_cloud: "Anycubic",
   dremel_3d_printer: "Dremel 3D Printer",
+  flashforge: "FlashForge",
+  flashforge_adventurer_5: "FlashForge",
+  ultimaker: "UltiMaker",
+  repetier: "Repetier",
   xtool: "xTool",
+  ac_infinity: "AC Infinity",
 };
 export const WS_ACTIVE = ["preparing", "running", "paused"];
 export const WS_TABS = [

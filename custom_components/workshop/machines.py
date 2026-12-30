@@ -298,7 +298,7 @@ def discover(hass: HomeAssistant) -> list[Machine]:
             name=device.name_by_user or device.name or model or domain,
             kind=machine_kind(domain, model),
             brand=k.KNOWN_INTEGRATIONS[domain][1]
-            if domain not in ("octoprint", "moonraker")
+            if domain not in ("octoprint", "moonraker", "repetier")
             else (device.manufacturer or ""),
             model=model,
             integration=domain,

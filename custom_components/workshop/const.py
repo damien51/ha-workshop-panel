@@ -68,13 +68,19 @@ KNOWN_INTEGRATIONS: Final = {
     "octoprint": (KIND_PRINTER, "OctoPrint"),
     "moonraker": (KIND_PRINTER, "Klipper"),
     "prusalink": (KIND_PRINTER, "Prusa"),
+    "prusa_connect": (KIND_PRINTER, "Prusa"),
     "ha_creality_ws": (KIND_PRINTER, "Creality"),
     "creality_control": (KIND_PRINTER, "Creality"),
     "snapmaker": (KIND_PRINTER, "Snapmaker"),
     "elegoo_printer": (KIND_PRINTER, "Elegoo"),
     "anycubic_cloud": (KIND_PRINTER, "Anycubic"),
     "dremel_3d_printer": (KIND_PRINTER, "Dremel"),
+    "flashforge": (KIND_PRINTER, "FlashForge"),
+    "flashforge_adventurer_5": (KIND_PRINTER, "FlashForge"),
+    "ultimaker": (KIND_PRINTER, "UltiMaker"),
+    "repetier": (KIND_PRINTER, "Repetier"),
     "xtool": (KIND_LASER, "xTool"),
+    "ac_infinity": (KIND_EXTRACTOR, "AC Infinity"),
 }
 RESIN_MODELS: Final = ("saturn", "mars", "jupiter", "photon", "halot", "sonic", "form ")
 

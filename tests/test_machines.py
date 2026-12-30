@@ -350,3 +350,91 @@ async def test_air_quality_and_speed_roles_are_discovered(hass: HomeAssistant) -
     hass.states.async_set("sensor.x1_pm2_5", "42")
     view = snapshot(hass, by["bambu_lab"], k.STATE_RUNNING)
     assert view["speed"] == "sport" and view["air_quality"] == 42
+
+
+async def test_new_known_integrations_discovery(hass: HomeAssistant) -> None:
+    _device(
+        hass,
+        "flashforge",
+        "FF",
+        "Adventurer 4",
+        [("sensor", "ff_print_status"), ("sensor", "ff_nozzle_temperature"), ("sensor", "ff_bed_temperature")],
+    )
+    _device(
+        hass,
+        "flashforge_adventurer_5",
+        "AD5M",
+        "Adventurer 5M",
+        [("sensor", "ad5m_print_status"), ("sensor", "ad5m_nozzle_temperature"), ("sensor", "ad5m_bed_temperature")],
+    )
+    _device(
+        hass,
+        "ultimaker",
+        "UM",
+        "S5",
+        [("sensor", "um_printer_status"), ("sensor", "um_hotend_1_temperature")],
+    )
+    _device(
+        hass,
+        "prusa_connect",
+        "MK4S",
+        "MK4S",
+        [("sensor", "mk4s_state"), ("sensor", "mk4s_progress")],
+    )
+    rep_entry = MockConfigEntry(domain="repetier")
+    rep_entry.add_to_hass(hass)
+    rep_dev = dr.async_get(hass).async_get_or_create(
+        config_entry_id=rep_entry.entry_id,
+        identifiers={("repetier", "rep1")},
+        name="Rep1",
+        model="V2",
+        manufacturer="Voron",
+    )
+    reg = er.async_get(hass)
+    reg.async_get_or_create(
+        "sensor", "repetier", "rep1_current_state", suggested_object_id="rep1_current_state", device_id=rep_dev.id
+    )
+    ac_entry = MockConfigEntry(domain="ac_infinity")
+    ac_entry.add_to_hass(hass)
+    ac_dev = dr.async_get(hass).async_get_or_create(
+        config_entry_id=ac_entry.entry_id,
+        identifiers={("ac_infinity", "ac1")},
+        name="CLOUDLINE T6",
+        model="CLOUDLINE T6",
+    )
+    reg.async_get_or_create("fan", "ac_infinity", "ac_fan", suggested_object_id="ac_fan", device_id=ac_dev.id)
+    reg.async_get_or_create(
+        "sensor",
+        "ac_infinity",
+        "ac_temp",
+        suggested_object_id="ac_temp",
+        original_device_class="temperature",
+        device_id=ac_dev.id,
+    )
+    reg.async_get_or_create(
+        "sensor",
+        "ac_infinity",
+        "ac_hum",
+        suggested_object_id="ac_hum",
+        original_device_class="humidity",
+        device_id=ac_dev.id,
+    )
+    by = {m.integration: m for m in all_machines(hass, {})}
+    assert by["flashforge"].kind == k.KIND_PRINTER and by["flashforge"].brand == "FlashForge"
+    assert by["flashforge"].entities["status"] == "sensor.ff_print_status"
+    assert by["flashforge"].entities["nozzle"] == "sensor.ff_nozzle_temperature"
+    assert by["flashforge"].entities["bed"] == "sensor.ff_bed_temperature"
+    assert by["flashforge_adventurer_5"].kind == k.KIND_PRINTER
+    assert by["flashforge_adventurer_5"].brand == "FlashForge"
+    assert by["ultimaker"].kind == k.KIND_PRINTER and by["ultimaker"].brand == "UltiMaker"
+    assert by["ultimaker"].entities["status"] == "sensor.um_printer_status"
+    assert by["ultimaker"].entities["nozzle"] == "sensor.um_hotend_1_temperature"
+    assert by["prusa_connect"].kind == k.KIND_PRINTER and by["prusa_connect"].brand == "Prusa"
+    assert by["prusa_connect"].entities["status"] == "sensor.mk4s_state"
+    assert by["prusa_connect"].entities["progress"] == "sensor.mk4s_progress"
+    assert by["repetier"].kind == k.KIND_PRINTER and by["repetier"].brand == "Voron"
+    assert by["repetier"].entities["status"] == "sensor.rep1_current_state"
+    assert by["ac_infinity"].kind == k.KIND_EXTRACTOR and by["ac_infinity"].brand == "AC Infinity"
+    assert by["ac_infinity"].entities["switch"] == "fan.ac_fan"
+    assert by["ac_infinity"].entities["temperature"] == "sensor.ac_temp"
+    assert by["ac_infinity"].entities["humidity"] == "sensor.ac_hum"

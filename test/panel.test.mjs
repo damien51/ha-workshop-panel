@@ -896,3 +896,19 @@ test("backup controls and confirmed import flow work in settings", async () => {
   assert.equal(el._pendingBackup, null);
   assert.match(toasts.at(-1), /Imported 1 jobs and 0 tasks/);
 });
+
+test("new integrations resolve their labels and extractor drawing", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  for (const [domain, label] of [
+    ["flashforge", "FlashForge"],
+    ["flashforge_adventurer_5", "FlashForge"],
+    ["ultimaker", "UltiMaker"],
+    ["prusa_connect", "Prusa Connect"],
+    ["repetier", "Repetier"],
+    ["ac_infinity", "AC Infinity"],
+  ]) {
+    assert.equal(el._integration({ manual: false, integration: domain }), label, domain);
+  }
+  assert.equal(drawingKey({ kind: "extractor", integration: "ac_infinity", model: "CLOUDLINE T6" }), "cloudline");
+});
