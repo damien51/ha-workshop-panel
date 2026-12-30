@@ -891,7 +891,7 @@ test("backup controls and confirmed import flow work in settings", async () => {
   el._do_confirm();
   await flushPanel();
   assert.equal(sent.length, 1);
-  assert.deepEqual(sent[0], { type: "workshop/backup", op: "import", mode: "replace", backup });
+  assert.deepEqual(JSON.parse(JSON.stringify(sent[0])), { type: "workshop/backup", op: "import", mode: "replace", backup });
   assert.equal(el._confirm, null);
   assert.equal(el._pendingBackup, null);
   assert.match(toasts.at(-1), /Imported 1 jobs and 0 tasks/);

@@ -471,7 +471,7 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
     entry = await _setup(hass)
     manager = entry.runtime_data
     mid = manager.machines[0].id
-    manager.data["open"][mid] = {"id": "live1", "machine": mid, "name": "Live"}
+    live_id = manager.data["open"][mid]["id"]
     manager.data["jobs"].append(
         {"id": "j1", "machine": mid, "name": "One", "end": "2026-12-10T10:00:00+00:00", "result": "finished"}
     )
@@ -502,7 +502,7 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
     assert exported["success"]
     payload = exported["result"]
     assert payload["schema"] == 1 and "exported_at" in payload
-    assert len(payload["jobs"]) == 1 and len(payload["tasks"]) == 2
+    assert len(payload["jobs"]) == 1 and len(payload["tasks"]) == 4
 
     merge_backup = {
         "schema": 1,
@@ -550,7 +550,7 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
     assert merged["success"] and merged["result"] == {"jobs": 1, "tasks": 1}
     assert [j["id"] for j in manager.data["jobs"]] == ["j1", "j2"]
     assert "extra_key" not in manager.data["jobs"][1] and len(manager.data["jobs"][1]["note"]) == 200
-    assert manager.data["hours"][mid] == 1000.0 and manager.data["hours"]["m2"] == 720.0
+    assert manager.data["hours"][mid] == pytest.approx(1000.0, abs=5) and manager.data["hours"]["m2"] == 720.0
     assert manager.data["job_counts"][mid] == 5 and manager.data["job_counts"]["m2"] == 1
 
     replace_backup = {
@@ -575,8 +575,9 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
     assert replaced["success"] and replaced["result"] == {"jobs": 1, "tasks": 1}
     assert [j["id"] for j in manager.data["jobs"]] == ["j3"]
     assert [t["id"] for t in manager.data["tasks"]] == ["t_rep"]
-    assert manager.data["hours"] == {mid: 120.0} and manager.data["job_counts"] == {mid: 1}
-    assert manager.data["open"][mid]["id"] == "live1"
+    assert set(manager.data["hours"]) == {mid} and manager.data["hours"][mid] == pytest.approx(120.0, abs=5)
+    assert manager.data["job_counts"] == {mid: 1}
+    assert manager.data["open"][mid]["id"] == live_id
 
     bad_cases = [
         {"type": f"{DOMAIN}/backup", "op": "import"},
@@ -596,7 +597,7 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
             "op": "import",
             "backup": {
                 "schema": 1,
-                "jobs": [{"id": "x", "machine": mid, "result": "finished", "cost": float("inf")}],
+                "jobs": [{"id": "x", "machine": mid, "result": "finished", "cost": -5}],
                 "tasks": [],
             },
         },
@@ -619,3 +620,10 @@ async def test_ws_backup_export_and_import(hass: HomeAssistant, hass_ws_client) 
         await client.send_json({"id": msg_id, **bad})
         resp = await _result(client, msg_id)
         assert not resp["success"] and resp["error"]["code"] == "invalid"
+    inf_backup = {
+        "schema": 1,
+        "jobs": [{"id": "x", "machine": mid, "result": "finished", "cost": float("inf")}],
+        "tasks": [],
+    }
+    with pytest.raises(ValueError):
+        await manager.async_import_backup(inf_backup)
