@@ -32,3 +32,67 @@ machine_action:
             - light
             - power_on
             - power_off
+
+log_job:
+  name: Log a job
+  description: Record a manual job (for offline prints, laser runs, or CNC jobs).
+  fields:
+    machine:
+      name: Machine ID
+      description: Identifier of the machine.
+      required: true
+      selector:
+        text:
+    name:
+      name: Job name
+      description: Name or description of the job.
+      required: true
+      selector:
+        text:
+    result:
+      name: Result
+      description: Outcome of the job.
+      default: finished
+      selector:
+        select:
+          options:
+            - finished
+            - failed
+            - cancelled
+    duration_min:
+      name: Duration (min)
+      description: Duration of the job in minutes.
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+    material_g:
+      name: Material (g or mL)
+      description: Filament grams or resin millilitres used.
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+    energy_kwh:
+      name: Energy (kWh)
+      description: Energy consumed in kWh.
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+    cost:
+      name: Cost override
+      description: Optional manual total cost.
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+    note:
+      name: Note
+      description: Optional short note (up to 200 characters).
+      selector:
+        text:

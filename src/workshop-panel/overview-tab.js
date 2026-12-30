@@ -6,7 +6,7 @@ export class WorkshopOverview {
   _overviewTab() {
     const machines = this._machines();
     if (!machines.length) return `<div class="empty-state">${this._t("no_machines")}</div>`;
-    return [this._kpis(), this._alerts(), machines.length > 1 ? this._bench(machines) : "", this._running(machines), this._loaded(machines), this._timeline()].join("");
+    return [this._kpis(), this._alerts(), this._autoStrip(), machines.length > 1 ? this._bench(machines) : "", this._running(machines), this._loaded(machines), this._timeline()].join("");
   }
 
   _kpis() {
@@ -38,19 +38,63 @@ export class WorkshopOverview {
   _alerts() {
     const alerts = this._view.alerts;
     if (!alerts.length) return "";
-    const rows = alerts
+    const expanded = Boolean(this._ui.alertsExpanded);
+    const shown = expanded || alerts.length <= 3 ? alerts : alerts.slice(0, 3);
+    const hidden = alerts.length - shown.length;
+    const rows = shown
       .map((a) => {
         const text = a.kind === "task"
           ? this._taskName({ ...a, name: a.text })
           : a.kind === "shortage"
             ? this._t("shortage_alert", { needed: wsMass(a.needed_g, this._locale), available: wsMass(a.available_g, this._locale) })
-            : a.text || this._t(`state_${a.state}`);
+            : a.kind === "safety"
+              ? a.reason === "long_pause"
+                ? this._t("safety_long_pause", { minutes: wsNum(a.minutes, this._locale) })
+                : this._t("safety_hot_idle", { temp: wsNum(a.temp, this._locale) })
+              : a.text || this._t(`state_${a.state}`);
         const tab = a.kind === "task" ? "upkeep" : "machines";
         const tone = a.kind === "task" ? "warn" : "bad";
-        return `<button class="alert-row ${tone}" data-action="alert" data-machine="${a.machine}" data-target="${tab}">${wsIcon("M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", 18)}<strong>${wsEsc(a.name)}</strong><span class="grow">${wsEsc(text || "")}</span>${wsIcon("M9 6l6 6-6 6", 16)}</button>`;
+        return `<button type="button" class="alert-row ${tone}" data-action="alert" data-machine="${a.machine}" data-target="${tab}">${wsIcon("M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", 18)}<strong>${wsEsc(a.name)}</strong><span class="grow">${wsEsc(text || "")}</span>${wsIcon("M9 6l6 6-6 6", 16)}</button>`;
       })
       .join("");
-    return `<div class="alerts" role="alert">${rows}</div>`;
+    const toggle = alerts.length > 3
+      ? `<button type="button" class="btn small ghost alerts-toggle" data-action="alerts_toggle" aria-expanded="${expanded}">${expanded ? this._t("alerts_less") : this._t("alerts_more", { n: hidden })}</button>`
+      : "";
+    return `<div class="alerts" role="alert">${rows}${toggle}</div>`;
+  }
+
+  _do_alerts_toggle() {
+    this._ui.alertsExpanded = !this._ui.alertsExpanded;
+    this._render();
+  }
+
+  _autoStrip() {
+    const items = this._view.auto_status || [];
+    if (!items.length) return "";
+    const icons = {
+      auto_off: "M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0",
+      extractor: "M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z",
+      dryer: "M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z",
+    };
+    const pills = items
+      .map((item) => {
+        const icon = wsIcon(icons[item.kind] || icons.auto_off, 13);
+        if (item.kind === "extractor") {
+          return `<span class="pill info">${icon}${wsEsc(this._t("auto_extractor_in", { t: wsDuration(item.minutes, this._locale) }))}</span>`;
+        }
+        if (item.kind === "dryer") {
+          const parts = [item.name];
+          if (item.humidity) parts.push(this._t("auto_dryer_active", { h: wsNum(item.humidity, this._locale) }));
+          if (item.minutes != null) parts.push(wsDuration(item.minutes, this._locale));
+          return `<span class="pill info">${icon}${wsEsc(parts.join(" · "))}</span>`;
+        }
+        const status = item.cooling
+          ? this._t("auto_off_cooling")
+          : this._t("auto_off_in", { t: wsDuration(item.minutes, this._locale) });
+        return `<span class="pill info">${icon}${wsEsc(`${item.name} · ${status}`)}</span>`;
+      })
+      .join("");
+    return `<div class="auto-strip">${pills}</div>`;
   }
 
   _do_alert(el) {

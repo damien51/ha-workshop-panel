@@ -8,7 +8,7 @@ var WS_BADGE_COLORS = { bad: 'var(--error-color, #db4437)', run: '#2f7d73' };
 function wsBadgeSaved() {
   try {
     var saved = JSON.parse(localStorage.getItem(WS_BADGE_KEY) || '{}');
-    return { count: Number(saved.count) > 0 ? Number(saved.count) : 0, tone: saved.tone === 'bad' ? 'bad' : 'run' };
+    return { count: Math.max(0, Number(saved.count) || 0), tone: saved.tone === 'bad' ? 'bad' : 'run' };
   } catch (_err) {
     return { count: 0, tone: 'run' };
   }

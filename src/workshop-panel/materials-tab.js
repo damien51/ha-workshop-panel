@@ -79,12 +79,25 @@ export class WorkshopMaterials {
     const cards = rows
       .map((r) => {
         const pct = r.pct;
-        return `<div class="card spool">${this._spool(r.color, r.material, 52)}<div class="grow"><span class="lbl small">${wsEsc([r.vendor, r.material].filter(Boolean).join(" · "))}</span><strong>${wsEsc(r.name)}</strong><span class="lbl">${[r.remaining_g !== null && r.remaining_g !== undefined ? wsMass(r.remaining_g, this._locale) : "", pct !== null && pct !== undefined ? `${wsNum(pct, this._locale)} %` : ""].filter(Boolean).join(" · ")}</span>${pct !== null && pct !== undefined ? `<div class="bar"><div class="${pct < 10 ? "low" : ""}" style="width:${pct}%"></div></div>` : ""}<span class="tag${r.loaded ? " on" : ""}">${wsEsc(r.place)}</span></div></div>`;
+        const crit = isLow(r) || r.remaining_g === 0;
+        const gramsTxt = r.remaining_g !== null && r.remaining_g !== undefined ? wsMass(r.remaining_g, this._locale) : "";
+        const meta = [crit && gramsTxt ? `<span class="low-txt">${gramsTxt}</span>` : gramsTxt, pct !== null && pct !== undefined ? `${wsNum(pct, this._locale)} %` : ""].filter(Boolean).join(" · ");
+        return `<div class="card spool"${crit ? ' data-low="1"' : ""}>${this._spool(r.color, r.material, 52)}<div class="grow"><span class="lbl small">${wsEsc([r.vendor, r.material].filter(Boolean).join(" · "))}</span><strong>${wsEsc(r.name)}</strong><span class="lbl">${meta}</span>${pct !== null && pct !== undefined ? `<div class="bar"><div class="${pct < 10 ? "low" : ""}" style="width:${pct}%"></div></div>` : ""}<span class="tag${r.loaded ? " on" : ""}">${wsEsc(r.place)}</span></div></div>`;
       })
       .join("");
-    return `<div class="row wrap">${sources}</div><div class="filters"><label class="grow2"><span class="lbl small">${this._t("search")}</span><input type="search" data-input="search" value="${wsEsc(ui.search)}" placeholder="${wsEsc(this._t("search_spool"))}"></label><label><span class="lbl small">${this._t("material")}</span><select data-change="material"><option value="">${this._t("all")}</option>${materials.map((m) => `<option ${ui.material === m ? "selected" : ""}>${wsEsc(m)}</option>`).join("")}</select></label></div><div class="dots">${dots}</div><div class="row"><h2 class="grow">${this._t("spools_n", { n: `${rows.length} / ${all.length}` })}</h2><strong>${wsMass(total, this._locale)}</strong></div>${
+    const filtered = Boolean(ui.search.trim() || ui.material || ui.color || selected !== "all");
+    const resetBtn = filtered ? `<button type="button" class="btn small ghost" data-action="materials_reset">${this._t("reset_filters")}</button>` : "";
+    return `<div class="row wrap">${sources}</div><div class="filters"><label class="grow2"><span class="lbl small">${this._t("search")}</span><input type="search" data-input="search" value="${wsEsc(ui.search)}" placeholder="${wsEsc(this._t("search_spool"))}"></label><label><span class="lbl small">${this._t("material")}</span><select data-change="material"><option value="">${this._t("all")}</option>${materials.map((m) => `<option ${ui.material === m ? "selected" : ""}>${wsEsc(m)}</option>`).join("")}</select></label></div><div class="dots">${dots}</div><div class="row"><h2 class="grow">${this._t("spools_n", { n: `${rows.length} / ${all.length}` })}</h2>${resetBtn}<strong>${wsMass(total, this._locale)}</strong></div>${
       rows.length ? `<div class="spools">${cards}</div>` : `<p class="lbl">${this._t("no_spool")}</p>`
     }`;
+  }
+
+  _do_materials_reset() {
+    this._ui.search = "";
+    this._ui.material = "";
+    this._ui.color = "";
+    this._ui.source = "all";
+    this._render();
   }
 
   _do_source(el) {

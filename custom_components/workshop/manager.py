@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import uuid
+from copy import deepcopy
 from datetime import datetime, timedelta
-from math import isfinite
+from math import ceil, isfinite
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -30,6 +32,7 @@ from .history import (
     mark_done,
     new_task,
     period_stats,
+    previous_month_start,
     start_of_day,
     start_of_month,
     suggest_tasks,
@@ -43,6 +46,7 @@ from .machines import (
     finite,
     machine_state,
     material,
+    max_nozzle_temp,
     number,
     rack_heads,
     says_nothing,
@@ -55,6 +59,11 @@ _LOGGER = logging.getLogger(__name__)
 MAX_SENT_JOBS = 500
 LOW_STOCK_REPEAT = timedelta(days=7)
 PAUSE_ANSWER = timedelta(minutes=2)  # a pause this soon after the panel asked for it is the user's
+HOT_IDLE_GRACE = timedelta(minutes=5)
+
+
+def _power_domain(entity_id: str) -> str:
+    return "fan" if entity_id.startswith("fan.") else "switch"
 
 
 def options_of(entry: ConfigEntry) -> dict[str, Any]:
@@ -85,6 +94,152 @@ def _format_duration(seconds: float) -> str:
     return f"{hours} h {mins:02d}" if hours else f"{mins} min"
 
 
+_BACKUP_MAX_TASKS = 200
+_BACKUP_JOB_NUMS = (
+    "duration_s",
+    "material_g",
+    "energy_kwh",
+    "cost",
+    "cost_material",
+    "cost_energy",
+    "cost_wear",
+    "paused_s",
+)
+_BACKUP_ID = re.compile(r"[\w.:-]{1,100}")
+_BACKUP_RESULTS = ("finished", "failed", "cancelled")
+
+
+def _nonneg_float(value: Any, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float) or not isfinite(value) or value < 0:
+        raise ValueError(f"Invalid {label}")
+    return float(value)
+
+
+def _strict_nonneg_int(value: Any, label: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"Invalid {label}")
+    return value
+
+
+def _nonempty_str(value: Any, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"Invalid {label}")
+    return value.strip()
+
+
+def _backup_id(value: Any, label: str) -> str:
+    """An id of a job, a task or a machine: the panel writes it in its page, as it is."""
+    if not isinstance(value, str) or not _BACKUP_ID.fullmatch(value):
+        raise ValueError(f"Invalid {label}")
+    return value
+
+
+def _backup_date(value: Any, label: str) -> str:
+    """A date with its time zone: one without could not be compared with the others."""
+    parsed = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    if parsed is None:
+        raise ValueError(f"Invalid {label}")
+    return dt_util.as_utc(parsed).isoformat()
+
+
+def _validate_backup_job(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid job entry")
+    result = raw.get("result")
+    if result not in _BACKUP_RESULTS:
+        raise ValueError("Invalid job result")
+    job: dict[str, Any] = {
+        "id": _backup_id(raw.get("id"), "job id"),
+        "machine": _backup_id(raw.get("machine"), "job machine"),
+        "end": _backup_date(raw.get("end"), "job end"),
+        "result": result,
+    }
+    if raw.get("start") is not None:
+        job["start"] = _backup_date(raw["start"], "job start")
+    if raw.get("name") is not None:
+        if not isinstance(raw["name"], str):
+            raise ValueError("Invalid job name")
+        job["name"] = raw["name"]
+    for key in _BACKUP_JOB_NUMS:
+        if key in raw:
+            job[key] = None if raw[key] is None else _nonneg_float(raw[key], f"job {key}")
+    if "material_unit" in raw and raw["material_unit"] is not None:
+        if raw["material_unit"] not in ("g", "ml"):
+            raise ValueError("Invalid job material_unit")
+        job["material_unit"] = raw["material_unit"]
+    if "manual" in raw and raw["manual"] is not None:
+        if not isinstance(raw["manual"], bool):
+            raise ValueError("Invalid job manual")
+        job["manual"] = raw["manual"]
+    if "note" in raw and raw["note"] is not None:
+        if not isinstance(raw["note"], str):
+            raise ValueError("Invalid job note")
+        if note := raw["note"].strip()[:200]:
+            job["note"] = note
+    return job
+
+
+def _validate_backup_task(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise ValueError("Invalid task entry")
+    task: dict[str, Any] = {
+        "id": _backup_id(raw.get("id"), "task id"),
+        "machine": _backup_id(raw.get("machine"), "task machine"),
+        "done_at": _backup_date(raw.get("done_at"), "task done_at"),
+        "hours_at": _nonneg_float(raw.get("hours_at", 0), "task hours_at"),
+        "jobs_at": _strict_nonneg_int(raw.get("jobs_at", 0), "task jobs_at"),
+    }
+    for key in ("key", "name"):
+        val = raw.get(key)
+        if val is not None and not isinstance(val, str):
+            raise ValueError(f"Invalid task {key}")
+        task[key] = val
+    if (head := raw.get("head")) is not None:
+        task["head"] = _nonempty_str(head, "task head")
+    eh = raw.get("every_hours")
+    ej = raw.get("every_jobs")
+    ed = raw.get("every_days")
+    task["every_hours"] = None if eh is None else _nonneg_float(eh, "task every_hours")
+    task["every_jobs"] = None if ej is None else _strict_nonneg_int(ej, "task every_jobs")
+    task["every_days"] = None if ed is None else _strict_nonneg_int(ed, "task every_days")
+    if not has_interval(task):
+        raise ValueError("Task missing interval")
+    log = raw.get("log", [])
+    if not isinstance(log, list) or len(log) > 10:
+        raise ValueError("Invalid task log")
+    task["log"] = [_backup_date(item, "task log") for item in log]
+    return task
+
+
+def _validate_backup(backup: Any) -> dict[str, Any]:
+    if not isinstance(backup, dict):
+        raise ValueError("Backup must be an object")
+    schema = backup.get("schema")
+    if isinstance(schema, bool) or schema != 1:
+        raise ValueError("Unsupported backup schema")
+    raw_jobs = backup.get("jobs")
+    raw_tasks = backup.get("tasks")
+    if not isinstance(raw_jobs, list) or len(raw_jobs) > k.HISTORY_MAX:
+        raise ValueError("Invalid backup jobs")
+    if not isinstance(raw_tasks, list) or len(raw_tasks) > _BACKUP_MAX_TASKS:
+        raise ValueError("Invalid backup tasks")
+    raw_hours = backup.get("hours", {})
+    raw_counts = backup.get("job_counts", {})
+    if not isinstance(raw_hours, dict) or not isinstance(raw_counts, dict):
+        raise ValueError("Invalid backup counters")
+    hours = {_backup_id(mid, "hours key"): _nonneg_float(val, "hours value") for mid, val in raw_hours.items()}
+    job_counts = {
+        _backup_id(mid, "job_counts key"): _strict_nonneg_int(val, "job_counts value")
+        for mid, val in raw_counts.items()
+    }
+    return {
+        "jobs": [_validate_backup_job(item) for item in raw_jobs],
+        "tasks": [_validate_backup_task(item) for item in raw_tasks],
+        "hours": hours,
+        "job_counts": job_counts,
+    }
+
+
 class WorkshopManager:
     """One per config entry (single instance)."""
 
@@ -100,6 +255,8 @@ class WorkshopManager:
         self._tracked: CALLBACK_TYPE | None = None
         self._rediscover = True
         self._paused_here: dict[str, datetime] = {}  # paused from the panel: not worth a notification
+        self._safety_sent: set[tuple[str, str]] = set()
+        self._safety_active: list[dict[str, Any]] = []
         self._save_due: float | None = None
         self._refresh_lock = asyncio.Lock()
         self._debounce = Debouncer(hass, _LOGGER, cooldown=1, immediate=False, function=self.async_refresh)
@@ -134,6 +291,9 @@ class WorkshopManager:
         self.auto.setdefault("ended", {})
         self.auto.setdefault("extractors_on", [])
         self.auto.setdefault("extract_until", None)
+        self.auto.setdefault("dryer_since", {})
+        self.auto.setdefault("paused_since", {})
+        self.auto.setdefault("hot_idle_since", {})
         await self.async_refresh()
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, timedelta(seconds=k.UPDATE_INTERVAL)))
         for event in (dr.EVENT_DEVICE_REGISTRY_UPDATED, er.EVENT_ENTITY_REGISTRY_UPDATED):
@@ -285,8 +445,10 @@ class WorkshopManager:
             if not view["hidden"] and suggest_tasks(self.data, view, now):
                 changed = True
         await self._automations(views, now)
+        await self._safety_alerts(views, options, now)
         await self._notify_stock(stock_rows, options, now)
         self.view = self._build(views, stock_rows, options, now)
+        await self._check_budget(options, now)
         await self._notify_upkeep(self.view["tasks"], {v["id"] for v in views if not v["hidden"]}, options, now)
         if changed:
             self._save_soon()
@@ -335,6 +497,7 @@ class WorkshopManager:
                 for v in shown
                 if v.get("filament_shortage")
             ]
+            + list(self._safety_active)
             + [
                 {
                     "kind": "task",
@@ -367,6 +530,23 @@ class WorkshopManager:
         timeline = [j for j in jobs if (dt_util.parse_datetime(j.get("end") or "") or now) >= today]
         timeline += [{**j, "end": None, "result": "running"} for j in self.data["open"].values()]
         resin_machines = {v["id"] for v in views if v["kind"] == k.KIND_RESIN}
+        # A period still going on is compared with the same part of the one before, not with the whole of it.
+        prev_starts = {
+            "today": today - timedelta(days=1),
+            "week": starts["week"] - timedelta(days=7),
+            "days30": starts["days30"] - timedelta(days=30),
+            "month": previous_month_start(now),
+        }
+        stats: dict[str, dict[str, Any]] = {}
+        for key, start in starts.items():
+            cur = period_stats(recent, start, resin_machines)
+            if (p_start := prev_starts.get(key)) is not None:
+                prev = period_stats(jobs, p_start, resin_machines, until=min(p_start + (now - start), start))
+                if prev["jobs"] > 0:
+                    cur["prev_cost"] = prev["cost"]
+                    cur["prev_hours"] = prev["hours"]
+                    cur["prev_success_rate"] = prev["success_rate"]
+            stats[key] = cur
         return {
             "version": k.VERSION,
             "now": now.isoformat(),
@@ -379,11 +559,83 @@ class WorkshopManager:
             "jobs": sent,
             "timeline": timeline,
             "period_starts": {key: start.isoformat() for key, start in starts.items()},
-            "stats": {key: period_stats(recent, start, resin_machines) for key, start in starts.items()},
+            "stats": stats,
             "tasks": sorted(tasks, key=lambda t: -t["ratio"]),
             "alerts": alerts,
+            "auto_status": self._auto_status(shown, options, now),
             "running": len([v for v in shown if v["state"] in k.ACTIVE_STATES]),
         }
+
+    def _auto_status(self, shown: list[dict[str, Any]], options: dict[str, Any], now: datetime) -> list[dict[str, Any]]:
+        auto = self.auto
+        by_id = {m.id: m for m in self.machines}
+        items: list[dict[str, Any]] = []
+        for view in shown:
+            mid = view["id"]
+            machine = by_id[mid]
+            enabled = machine.settings.get(k.CONF_AUTO_OFF, options[k.CONF_AUTO_OFF])
+            ended = dt_util.parse_datetime(auto.get("ended", {}).get(mid) or "")
+            if (
+                ended is not None
+                and enabled
+                and "switch" in machine.entities
+                and view["switch_on"]
+                and view["state"] not in k.ACTIVE_STATES
+            ):
+                delay = timedelta(minutes=float(options[k.CONF_AUTO_OFF_DELAY]))
+                left_min = max(0, ceil((ended + delay - now).total_seconds() / 60))
+                cooling = not cooled_down(self.hass, machine, float(options[k.CONF_AUTO_OFF_TEMP]))
+                items.append(
+                    {"kind": "auto_off", "machine": mid, "name": view["name"], "minutes": left_min, "cooling": cooling}
+                )
+            dryer_since = dt_util.parse_datetime(auto.get("dryer_since", {}).get(mid) or "")
+            if machine.kind == k.KIND_DRYER and options[k.CONF_DRYER_AUTO_OFF] and view["switch_on"] and dryer_since:
+                max_h = float(options[k.CONF_DRYER_MAX_HOURS])
+                hum = float(options[k.CONF_DRYER_HUMIDITY])
+                left_min_opt = (
+                    max(0, ceil((dryer_since + timedelta(hours=max_h) - now).total_seconds() / 60))
+                    if max_h > 0
+                    else None
+                )
+                items.append(
+                    {
+                        "kind": "dryer",
+                        "machine": mid,
+                        "name": view["name"],
+                        "minutes": left_min_opt,
+                        "humidity": hum or None,
+                    }
+                )
+        until = dt_util.parse_datetime(auto.get("extract_until") or "")
+        if auto.get("extractors_on") and until is not None and until > now:
+            items.append({"kind": "extractor", "minutes": max(0, ceil((until - now).total_seconds() / 60))})
+        return items
+
+    async def _check_budget(self, options: dict[str, Any], now: datetime) -> None:
+        budget = float(options[k.CONF_MONTHLY_BUDGET])
+        month_cost = float(self.view["stats"]["month"]["cost"] or 0)
+        if budget <= 0 or month_cost < budget:
+            return
+        month_key = dt_util.as_local(now).strftime("%Y-%m")
+        if self.data.get("budget_fired") != month_key:
+            self.data["budget_fired"] = month_key
+            self.hass.bus.async_fire(
+                k.EVENT_BUDGET_EXCEEDED,
+                {"month": month_key, "cost": month_cost, "budget": budget, "currency": self.hass.config.currency},
+            )
+            self._save_soon()
+        if self.data.get("budget_told") == month_key:
+            return
+        cur = self.hass.config.currency
+        title, msg = notify_text(
+            self.hass.config.language,
+            "budget_exceeded",
+            cost=f"{month_cost:.2f} {cur}",
+            budget=f"{budget:.2f} {cur}",
+        )
+        if await self._notify(title, msg):
+            self.data["budget_told"] = month_key
+            self._save_soon()
 
     # ── Automations ──
 
@@ -408,7 +660,26 @@ class WorkshopManager:
             if now - ended >= timedelta(minutes=float(options[k.CONF_AUTO_OFF_DELAY])) and cool:
                 del auto["ended"][view["id"]]
                 if view["switch_on"]:
-                    await self._call("switch", "turn_off", machine.entities["switch"])
+                    eid = machine.entities["switch"]
+                    await self._call(_power_domain(eid), "turn_off", eid)
+        dryer_since: dict[str, str] = auto.setdefault("dryer_since", {})
+        for view in views:
+            machine = by_id[view["id"]]
+            if machine.kind != k.KIND_DRYER or "switch" not in machine.entities:
+                continue
+            eid = machine.entities["switch"]
+            if not options[k.CONF_DRYER_AUTO_OFF] or self.hass.states.is_state(eid, "off"):
+                dryer_since.pop(view["id"], None)
+                continue
+            if not view["switch_on"]:  # unavailable for a moment: the time already run still counts
+                continue
+            since = dt_util.parse_datetime(dryer_since.setdefault(view["id"], now.isoformat())) or now
+            hum_limit = float(options[k.CONF_DRYER_HUMIDITY])
+            max_h = float(options[k.CONF_DRYER_MAX_HOURS])
+            dry_enough = hum_limit > 0 and view.get("humidity") is not None and view["humidity"] <= hum_limit
+            timed_out = max_h > 0 and now - since >= timedelta(hours=max_h)
+            if dry_enough or timed_out:  # asked again at each evaluation until the dryer is really off
+                await self._call(_power_domain(eid), "turn_off", eid)
         extractors = [m for m in self.machines if m.kind == k.KIND_EXTRACTOR and "switch" in m.entities]
         aq_limit = float(options.get(k.CONF_AIR_QUALITY_THRESHOLD) or 0)
         air_bad = aq_limit > 0 and any(v.get("air_quality") is not None and v["air_quality"] >= aq_limit for v in views)
@@ -424,16 +695,73 @@ class WorkshopManager:
         if needs:
             auto["extract_until"] = (now + timedelta(minutes=float(options[k.CONF_EXTRACTOR_DELAY]))).isoformat()
             for m in extractors:
-                if self.hass.states.is_state(m.entities["switch"], "off") and m.id not in auto["extractors_on"]:
-                    await self._call("switch", "turn_on", m.entities["switch"])
+                eid = m.entities["switch"]
+                if self.hass.states.is_state(eid, "off") and m.id not in auto["extractors_on"]:
+                    await self._call(_power_domain(eid), "turn_on", eid)
                     auto["extractors_on"].append(m.id)
         elif until is not None and now >= until:
             auto["extract_until"] = None
             for m in extractors:
                 if m.id in auto["extractors_on"]:
-                    await self._call("switch", "turn_off", m.entities["switch"])
+                    eid = m.entities["switch"]
+                    await self._call(_power_domain(eid), "turn_off", eid)
             auto["extractors_on"].clear()
         if repr(auto) != before:
+            self._save_soon()
+
+    async def _safety_alerts(self, views: list[dict[str, Any]], options: dict[str, Any], now: datetime) -> None:
+        auto = self.auto
+        paused_since: dict[str, str] = auto.setdefault("paused_since", {})
+        hot_since: dict[str, str] = auto.setdefault("hot_idle_since", {})
+        before = (repr(paused_since), repr(hot_since))
+        pause_min = float(options[k.CONF_PAUSE_ALERT_MIN])
+        hot_temp = float(options[k.CONF_HOT_IDLE_TEMP])
+        by_id = {m.id: m for m in self.machines}
+        active: list[dict[str, Any]] = []
+        live_keys: set[tuple[str, str]] = set()
+
+        async def _emit(
+            mid: str, name: str, reason: str, detail: dict[str, Any], view: dict[str, Any], machine: Machine
+        ) -> None:
+            key = (mid, reason)
+            live_keys.add(key)
+            active.append({"kind": "safety", "reason": reason, "machine": mid, "name": name, **detail})
+            if key in self._safety_sent:
+                return
+            self._safety_sent.add(key)
+            self.hass.bus.async_fire(
+                k.EVENT_SAFETY_ALERT,
+                {"machine_id": mid, "machine_name": name, "reason": reason, **detail},
+            )
+            title, msg = notify_text(
+                self.hass.config.language, reason, machine=name, job=view.get("job") or "", **detail
+            )
+            await self._notify(title, msg, self._picture(machine), critical=True)
+
+        for view in views:
+            mid, name = view["id"], view["name"]
+            if view["hidden"]:
+                paused_since.pop(mid, None)
+                hot_since.pop(mid, None)
+                continue
+            if pause_min > 0 and view["state"] == k.STATE_PAUSED:
+                since = dt_util.parse_datetime(paused_since.setdefault(mid, now.isoformat())) or now
+                if now - since >= timedelta(minutes=pause_min):
+                    mins = round((now - since).total_seconds() / 60)
+                    await _emit(mid, name, "long_pause", {"minutes": mins}, view, by_id[mid])
+            else:
+                paused_since.pop(mid, None)
+            temp = max_nozzle_temp(self.hass, by_id[mid]) if hot_temp > 0 else None
+            if hot_temp > 0 and view["state"] == k.STATE_IDLE and temp is not None and temp >= hot_temp:
+                since = dt_util.parse_datetime(hot_since.setdefault(mid, now.isoformat())) or now
+                ended = dt_util.parse_datetime(auto["ended"].get(mid) or "")
+                if now - since >= HOT_IDLE_GRACE and (ended is None or now - ended >= HOT_IDLE_GRACE):
+                    await _emit(mid, name, "hot_idle", {"temp": round(temp)}, view, by_id[mid])
+            else:
+                hot_since.pop(mid, None)
+        self._safety_sent &= live_keys
+        self._safety_active = active
+        if (repr(paused_since), repr(hot_since)) != before:
             self._save_soon()
 
     async def _call(self, domain: str, service: str, entity_id: str) -> None:
@@ -570,10 +898,11 @@ class WorkshopManager:
         elif action == "light" and "light" in ents:
             await self.hass.services.async_call("light", "toggle", {"entity_id": ents["light"]}, blocking=True)
         elif action in ("power_on", "power_off") and "switch" in ents:
+            eid = ents["switch"]
             await self.hass.services.async_call(
-                "switch",
+                _power_domain(eid),
                 "turn_on" if action == "power_on" else "turn_off",
-                {"entity_id": ents["switch"]},
+                {"entity_id": eid},
                 blocking=True,
             )
         else:
@@ -837,11 +1166,74 @@ class WorkshopManager:
         seeded = self.data.get("seeded")
         if isinstance(seeded, list) and machine_id in seeded:
             seeded.remove(machine_id)
-        self.auto.get("ended", {}).pop(machine_id, None)
+        for auto_key in ("ended", "dryer_since", "paused_since", "hot_idle_since"):
+            self.auto.get(auto_key, {}).pop(machine_id, None)
+        self._safety_sent = {item for item in self._safety_sent if item[0] != machine_id}
         extractors_on = self.auto.get("extractors_on")
         if isinstance(extractors_on, list) and machine_id in extractors_on:
             extractors_on.remove(machine_id)
         await self._save_now()
+
+    def export_backup(self) -> dict[str, Any]:
+        """Return a JSON-serializable snapshot of workshop history, upkeep tasks and counters."""
+        return {
+            "schema": 1,
+            "exported_at": dt_util.utcnow().isoformat(),
+            "jobs": deepcopy(self.data.get("jobs", [])),
+            "tasks": deepcopy(self.data.get("tasks", [])),
+            "hours": dict(self.data.get("hours", {})),
+            "job_counts": dict(self.data.get("job_counts", {})),
+        }
+
+    async def async_import_backup(self, backup: Any, mode: str = "merge") -> dict[str, int]:
+        """Validate and merge or replace stored jobs, tasks and machine counters without touching open jobs."""
+        if mode not in ("merge", "replace"):
+            raise ValueError("Invalid import mode")
+        clean = _validate_backup(backup)
+        if mode == "replace":
+            jobs = clean["jobs"]
+            jobs.sort(key=lambda item: item.get("end") or "")
+            del jobs[: -k.HISTORY_MAX]
+            self.data["jobs"] = jobs
+            self.data["tasks"] = clean["tasks"]
+            self.data["hours"] = clean["hours"]
+            self.data["job_counts"] = clean["job_counts"]
+            added_jobs = len(jobs)
+            added_tasks = len(clean["tasks"])
+        else:
+            jobs = self.data.setdefault("jobs", [])
+            seen_jobs = {j.get("id") for j in jobs}
+            added_jobs = 0
+            for job in clean["jobs"]:
+                if job["id"] in seen_jobs:
+                    continue
+                jobs.append(job)
+                seen_jobs.add(job["id"])
+                added_jobs += 1
+            jobs.sort(key=lambda item: item.get("end") or "")
+            del jobs[: -k.HISTORY_MAX]
+            tasks: list[dict[str, Any]] = self.data.setdefault("tasks", [])
+            seen_tasks = {t.get("id") for t in tasks}
+            seen_heads = {(t.get("machine"), t.get("head")) for t in tasks if t.get("head")}
+            added_tasks = 0
+            for task in clean["tasks"]:
+                head_key = (task["machine"], task["head"]) if task.get("head") else None
+                if task["id"] in seen_tasks or (head_key is not None and head_key in seen_heads):
+                    continue
+                tasks.append(task)
+                seen_tasks.add(task["id"])
+                if head_key is not None:
+                    seen_heads.add(head_key)
+                added_tasks += 1
+            hours: dict[str, float] = self.data.setdefault("hours", {})
+            for mid, val in clean["hours"].items():
+                hours[mid] = max(float(hours.get(mid, 0)), val)
+            counts: dict[str, int] = self.data.setdefault("job_counts", {})
+            for mid, val in clean["job_counts"].items():
+                counts[mid] = max(int(counts.get(mid, 0)), val)
+        await self._save_now()
+        await self.async_refresh()
+        return {"jobs": added_jobs, "tasks": added_tasks}
 
     def diagnostics(self) -> dict[str, Any]:
         return {
