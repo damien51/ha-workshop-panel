@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Alerta quente em repouso (°C, 0 = desativado)",
   safety_long_pause: "Em pausa há {minutes} min",
   safety_hot_idle: "Ainda quente em repouso ({temp} °C)",
+  monthly_budget: "Orçamento mensal (0 = desativado)",
+  failed_cost: "Falhas: {cost}",
+  auto_off_in: "Desliga em {t}",
+  auto_off_cooling: "A aguardar arrefecimento",
+  auto_extractor_in: "Extrator desliga em {t}",
+  auto_dryer_active: "Paragem auto ≤ {h} %",
 };

@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Melding heet in rust (°C, 0 = uit)",
   safety_long_pause: "Al {minutes} min gepauzeerd",
   safety_hot_idle: "Nog heet in rust ({temp} °C)",
+  monthly_budget: "Maandbudget (0 = uit)",
+  failed_cost: "Mislukt: {cost}",
+  auto_off_in: "Uit over {t}",
+  auto_off_cooling: "Wacht op afkoeling",
+  auto_extractor_in: "Afzuiging uit over {t}",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

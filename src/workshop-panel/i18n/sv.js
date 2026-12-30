@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Varning varm i vila (°C, 0 = av)",
   safety_long_pause: "Pausad i {minutes} min",
   safety_hot_idle: "Fortfarande varm i vila ({temp} °C)",
+  monthly_budget: "Månadsbudget (0 = av)",
+  failed_cost: "Misslyckat: {cost}",
+  auto_off_in: "Stänger av om {t}",
+  auto_off_cooling: "Väntar på nedkylning",
+  auto_extractor_in: "Utsug av om {t}",
+  auto_dryer_active: "Auto-stopp ≤ {h} %",
 };

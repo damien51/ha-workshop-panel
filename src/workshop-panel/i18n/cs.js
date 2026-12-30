@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Upozornění horká v klidu (°C, 0 = vyp.)",
   safety_long_pause: "Pozastaveno {minutes} min",
   safety_hot_idle: "Stále horká v klidu ({temp} °C)",
+  monthly_budget: "Měsíční rozpočet (0 = vyp.)",
+  failed_cost: "Selhané: {cost}",
+  auto_off_in: "Vypnutí za {t}",
+  auto_off_cooling: "Čekání na zchlazení",
+  auto_extractor_in: "Odsávání vyp. za {t}",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

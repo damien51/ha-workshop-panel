@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Оповещение о нагреве в простое (°C, 0 = выкл.)",
   safety_long_pause: "На паузе {minutes} мин",
   safety_hot_idle: "Всё ещё горячий в простое ({temp} °C)",
+  monthly_budget: "Месячный бюджет (0 = выкл.)",
+  failed_cost: "Ошибки: {cost}",
+  auto_off_in: "Выключение через {t}",
+  auto_off_cooling: "Ожидание охлаждения",
+  auto_extractor_in: "Вытяжка выкл. через {t}",
+  auto_dryer_active: "Авто-стоп ≤ {h} %",
 };

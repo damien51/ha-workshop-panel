@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Tétlen melegedés riasztás (°C, 0 = ki)",
   safety_long_pause: "{minutes} perce szünetel",
   safety_hot_idle: "Tétlenül is meleg ({temp} °C)",
+  monthly_budget: "Havi keret (0 = ki)",
+  failed_cost: "Sikertelen: {cost}",
+  auto_off_in: "Kikapcsolás {t} múlva",
+  auto_off_cooling: "Hűlésre vár",
+  auto_extractor_in: "Elszívó ki {t} múlva",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Ειδοποίηση ζεστό σε αδράνεια (°C, 0 = ανενεργό)",
   safety_long_pause: "Σε παύση για {minutes} λεπ",
   safety_hot_idle: "Ακόμα ζεστό σε αδράνεια ({temp} °C)",
+  monthly_budget: "Μηνιαίος προϋπολογισμός (0 = ανενεργό)",
+  failed_cost: "Αποτυχίες: {cost}",
+  auto_off_in: "Απενεργοποίηση σε {t}",
+  auto_off_cooling: "Αναμονή ψύξης",
+  auto_extractor_in: "Απορροφητήρας σε {t}",
+  auto_dryer_active: "Αυτόματη διακοπή ≤ {h} %",
 };

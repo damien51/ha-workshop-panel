@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Alertă fierbinte în repaus (°C, 0 = oprit)",
   safety_long_pause: "În pauză de {minutes} min",
   safety_hot_idle: "Încă fierbinte în repaus ({temp} °C)",
+  monthly_budget: "Buget lunar (0 = oprit)",
+  failed_cost: "Eșecuri: {cost}",
+  auto_off_in: "Oprire în {t}",
+  auto_off_cooling: "Se așteaptă răcirea",
+  auto_extractor_in: "Extractor oprit în {t}",
+  auto_dryer_active: "Oprire auto ≤ {h} %",
 };

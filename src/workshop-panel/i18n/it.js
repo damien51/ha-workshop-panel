@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Avviso caldo a riposo (°C, 0 = disattivato)",
   safety_long_pause: "In pausa da {minutes} min",
   safety_hot_idle: "Ancora caldo a riposo ({temp} °C)",
+  monthly_budget: "Budget mensile (0 = disattivato)",
+  failed_cost: "Falliti: {cost}",
+  auto_off_in: "Spegnimento tra {t}",
+  auto_off_cooling: "In attesa di raffreddamento",
+  auto_extractor_in: "Estrattore spento tra {t}",
+  auto_dryer_active: "Stop auto ≤ {h} %",
 };

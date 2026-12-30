@@ -28,17 +28,17 @@ export class WorkshopHistory {
     const to = Date.parse(v.now);
     const from = Date.parse(v.period_starts?.[period]) || to - 86400000;
     const range = `${this._historyDate(from)} → ${this._historyDate(to)}`;
-    const stat = (label, value) => `<div class="tile"><div class="lbl">${label}</div><strong class="big">${value}</strong></div>`;
+    const stat = (label, value, extra = "") => `<div class="tile"><div class="lbl">${label}</div><strong class="big">${value}</strong>${extra}</div>`;
     const materialParts = [];
     if (s.material_g || !s.material_ml) materialParts.push(wsMass(s.material_g, this._locale));
     if (s.material_ml) materialParts.push(wsVolume(s.material_ml, this._locale));
     const stats = [
       stat(this._t("stat_jobs"), wsNum(s.jobs, this._locale)),
-      stat(this._t("stat_success"), s.success_rate === null ? "—" : `${wsNum(s.success_rate, this._locale)} %`),
-      stat(this._t("stat_hours"), wsDuration(s.hours * 60, this._locale)),
+      stat(this._t("stat_success"), s.success_rate === null ? "—" : `${wsNum(s.success_rate, this._locale)} %`, this._trend(s.success_rate, s.prev_success_rate, "rate")),
+      stat(this._t("stat_hours"), wsDuration(s.hours * 60, this._locale), this._trend(s.hours, s.prev_hours, "neutral")),
       stat(this._t("stat_material"), materialParts.join(" · ")),
       stat(this._t("stat_energy"), `${wsNum(s.energy_kwh, this._locale, 1)} kWh`),
-      stat(this._t("stat_cost"), this._money(s.cost)),
+      stat(this._t("stat_cost"), this._money(s.cost), this._trend(s.cost, s.prev_cost, "cost")),
     ].join("");
     // Jobs recorded without a breakdown count as « other »; with nothing else to tell apart, no bar.
     const other = s.cost_other || 0;
@@ -46,9 +46,22 @@ export class WorkshopHistory {
     const hasBreakdown = detailed > 0;
     const costTotal = detailed + other || 1;
     const segPct = (n) => Math.max(0, Math.min(100, (n / costTotal) * 100)).toFixed(1);
+    const failedCost = s.failed_cost > 0 ? `<span class="failed-cost">${this._t("failed_cost", { cost: this._money(s.failed_cost) })}</span>` : "";
+    const legend = hasBreakdown
+      ? `${this._t("cost_breakdown", { material: this._money(s.cost_material), energy: this._money(s.cost_energy), wear: this._money(s.cost_wear) })}${other ? ` · ${this._t("cost_other", { other: this._money(other) })}` : ""}${failedCost ? ` · ${failedCost}` : ""}`
+      : failedCost;
     const breakdown = hasBreakdown
-      ? `<div class="cost-break"><div class="cost-bar" aria-hidden="true"><span class="seg-mat" style="width:${segPct(s.cost_material)}%"></span><span class="seg-nrg" style="width:${segPct(s.cost_energy)}%"></span><span class="seg-wear" style="width:${segPct(s.cost_wear)}%"></span>${other ? `<span class="seg-other" style="width:${segPct(other)}%"></span>` : ""}</div><p class="lbl small cost-legend">${this._t("cost_breakdown", { material: this._money(s.cost_material), energy: this._money(s.cost_energy), wear: this._money(s.cost_wear) })}${other ? ` · ${this._t("cost_other", { other: this._money(other) })}` : ""}</p></div>`
-      : "";
+      ? `<div class="cost-break"><div class="cost-bar" aria-hidden="true"><span class="seg-mat" style="width:${segPct(s.cost_material)}%"></span><span class="seg-nrg" style="width:${segPct(s.cost_energy)}%"></span><span class="seg-wear" style="width:${segPct(s.cost_wear)}%"></span>${other ? `<span class="seg-other" style="width:${segPct(other)}%"></span>` : ""}</div><p class="lbl small cost-legend">${legend}</p></div>`
+      : failedCost
+        ? `<p class="lbl small cost-legend">${failedCost}</p>`
+        : "";
+    const budget = Number(v.options?.monthly_budget || 0);
+    let budgetBox = "";
+    if (period === "month" && budget > 0) {
+      const pct = Math.round(((s.cost || 0) / budget) * 100);
+      const tone = pct >= 100 ? "bad" : pct >= 80 ? "warn" : "ok";
+      budgetBox = `<div class="budget-box"><div class="row small"><span class="lbl grow">${this._t("monthly_budget")}</span><strong>${this._money(s.cost || 0)} / ${this._money(budget)} (${wsNum(pct, this._locale)} %)</strong></div><div class="bar"><div class="${tone}" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div></div>`;
+    }
     const names = Object.fromEntries((v.machines || []).map((m) => [m.id, m.name]));
     const jobs = v.jobs.filter((job) => Date.parse(job.end) >= from && Date.parse(job.end) <= to);
     const filtered = this._filteredJobs(jobs);
@@ -56,12 +69,20 @@ export class WorkshopHistory {
     const resultOpts = ["all", "finished", "failed", "cancelled"].map((r) => `<option value="${r}"${this._ui.jobResult === r ? " selected" : ""}>${r === "all" ? this._t("all") : this._t(`result_${r}`)}</option>`).join("");
     const toolbar = `<div class="filters job-filters"><label class="grow2"><span class="lbl small">${this._t("search")}</span><input type="search" data-input="job_search" value="${wsEsc(this._ui.jobSearch || "")}" placeholder="${wsEsc(this._t("search_job"))}"></label><label><span class="lbl small">${this._t("col_machine")}</span><select data-change="job_machine">${machineOpts}</select></label><label><span class="lbl small">${this._t("col_result")}</span><select data-change="job_result">${resultOpts}</select></label><button type="button" class="btn small" data-action="export_csv"${filtered.length ? "" : " disabled"}>${this._t("export_csv")}</button></div>`;
     return [
-      `<section class="card"><h2 aria-live="polite">${range}</h2><div class="tiles six">${stats}</div>${breakdown}</section>`,
+      `<section class="card"><h2 aria-live="polite">${range}</h2><div class="tiles six">${stats}</div>${breakdown}${budgetBox}</section>`,
       this._machineBreakdown(jobs, names),
       `<section class="card"><div class="row section-head"><h2 class="grow">${this._t("jobs_table")}</h2><button type="button" class="btn small" data-action="job_add_toggle">${this._ui.addJob ? this._t("cancel") : `+ ${this._t("add_job")}`}</button></div>${this._addJobForm()}${toolbar}${this._jobsTable(filtered, names, { editable: true })}</section>`,
       this._cachedFiles(from, to),
       this._curves(from, to, period),
     ];
+  }
+
+  _trend(current, prev, mode = "neutral") {
+    if (prev == null || current == null || prev <= 0) return "";
+    const delta = Math.round(((current - prev) / prev) * 100);
+    if (!delta) return "";
+    const tone = mode === "cost" ? (delta < 0 ? "ok" : "warn") : mode === "rate" ? (delta > 0 ? "ok" : "bad") : "idle";
+    return `<span class="trend ${tone}">${delta > 0 ? "+" : ""}${wsNum(delta, this._locale)} %</span>`;
   }
 
   _resultOptions(selected) {

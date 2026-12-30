@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Сповіщення про нагрів у простої (°C, 0 = вимк.)",
   safety_long_pause: "На паузі {minutes} хв",
   safety_hot_idle: "Досі гарячий у простої ({temp} °C)",
+  monthly_budget: "Місячний бюджет (0 = вимк.)",
+  failed_cost: "Збої: {cost}",
+  auto_off_in: "Вимкнення через {t}",
+  auto_off_cooling: "Очікування охолодження",
+  auto_extractor_in: "Витяжка вимк. через {t}",
+  auto_dryer_active: "Авто-стоп ≤ {h} %",
 };

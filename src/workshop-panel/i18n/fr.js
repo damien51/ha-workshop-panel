@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Alerte chauffe au repos (°C, 0 = désactivé)",
   safety_long_pause: "En pause depuis {minutes} min",
   safety_hot_idle: "Encore chaud au repos ({temp} °C)",
+  monthly_budget: "Budget mensuel (0 = désactivé)",
+  failed_cost: "Échecs : {cost}",
+  auto_off_in: "Extinction dans {t}",
+  auto_off_cooling: "En attente de refroidissement",
+  auto_extractor_in: "Arrêt extracteur dans {t}",
+  auto_dryer_active: "Arrêt auto ≤ {h} %",
 };

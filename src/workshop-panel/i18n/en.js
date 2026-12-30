@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Hot while idle alert (°C, 0 = off)",
   safety_long_pause: "Paused for {minutes} min",
   safety_hot_idle: "Still hot while idle ({temp} °C)",
+  monthly_budget: "Monthly budget (0 = off)",
+  failed_cost: "Failed: {cost}",
+  auto_off_in: "Power off in {t}",
+  auto_off_cooling: "Waiting to cool down",
+  auto_extractor_in: "Extractor off in {t}",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

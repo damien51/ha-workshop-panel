@@ -823,3 +823,37 @@ test("safety alerts, dryer automations and fan switch role render cleanly", () =
   el._ui.editMachine = "m2";
   assert.match(el._machineEditor(el._view.machines[1]), /ws-dl-switch_fan.*fan\.atelier/);
 });
+
+test("auto status strip, trends, failed cost and monthly budget render cleanly", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._view.options.monthly_budget = 20;
+  el._view.auto_status = [
+    { kind: "auto_off", machine: "m1", name: "P1S", minutes: 6, cooling: false },
+    { kind: "extractor", minutes: 3 },
+    { kind: "dryer", machine: "m4", name: "Dryer", minutes: 120, humidity: 15 },
+  ];
+  const strip = el._autoStrip();
+  assert.match(strip, /P1S · Power off in 6 min/);
+  assert.match(strip, /Extractor off in 3 min/);
+  assert.match(strip, /Dryer · Auto-stop ≤ 15 %/);
+  el._ui.period = "month";
+  el._view.stats.month = {
+    ...el._view.stats.month,
+    cost: 15,
+    prev_cost: 10,
+    hours: 6,
+    prev_hours: 4,
+    success_rate: 80,
+    prev_success_rate: 100,
+    failed_cost: 3.5,
+  };
+  const hist = el._historyResults().join("");
+  assert.match(hist, /class="trend warn">\+50 %/);
+  assert.match(hist, /class="trend bad">-20 %/);
+  assert.match(hist, /class="failed-cost">Failed: €3\.50/);
+  assert.match(hist, /class="budget-box"/);
+  assert.match(hist, /75 %/);
+  assert.ok(el._settingsTab().includes('name="monthly_budget"'));
+});

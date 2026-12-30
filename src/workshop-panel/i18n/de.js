@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Warnung heiß im Leerlauf (°C, 0 = aus)",
   safety_long_pause: "Seit {minutes} Min. pausiert",
   safety_hot_idle: "Im Leerlauf noch heiß ({temp} °C)",
+  monthly_budget: "Monatsbudget (0 = aus)",
+  failed_cost: "Fehlgeschlagen: {cost}",
+  auto_off_in: "Ausschalten in {t}",
+  auto_off_cooling: "Wartet auf Abkühlung",
+  auto_extractor_in: "Absaugung aus in {t}",
+  auto_dryer_active: "Auto-Stopp ≤ {h} %",
 };

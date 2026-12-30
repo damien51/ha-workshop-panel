@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Brīdinājums karsts dīkstāvē (°C, 0 = izsl.)",
   safety_long_pause: "Pauzēts {minutes} min",
   safety_hot_idle: "Joprojām karsts dīkstāvē ({temp} °C)",
+  monthly_budget: "Mēneša budžets (0 = izsl.)",
+  failed_cost: "Neizdevās: {cost}",
+  auto_off_in: "Izslēgsies pēc {t}",
+  auto_off_cooling: "Gaida atdzišanu",
+  auto_extractor_in: "Nosūce izsl. pēc {t}",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

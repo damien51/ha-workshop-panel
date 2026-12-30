@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Alert gorącej dyszy w spoczynku (°C, 0 = wył.)",
   safety_long_pause: "Wstrzymane od {minutes} min",
   safety_hot_idle: "Nadal gorące w spoczynku ({temp} °C)",
+  monthly_budget: "Budżet miesięczny (0 = wył.)",
+  failed_cost: "Nieudane: {cost}",
+  auto_off_in: "Wyłączenie za {t}",
+  auto_off_cooling: "Oczekiwanie na schłodzenie",
+  auto_extractor_in: "Wyciąg wył. za {t}",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

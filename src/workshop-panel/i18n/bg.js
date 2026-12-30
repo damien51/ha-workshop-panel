@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Сигнал горещо в покой (°C, 0 = изкл.)",
   safety_long_pause: "На пауза от {minutes} мин",
   safety_hot_idle: "Все още гореща в покой ({temp} °C)",
+  monthly_budget: "Месечен бюджет (0 = изкл.)",
+  failed_cost: "Неуспешни: {cost}",
+  auto_off_in: "Изключване след {t}",
+  auto_off_cooling: "Изчакване на охлаждане",
+  auto_extractor_in: "Аспирация изкл. след {t}",
+  auto_dryer_active: "Авто-стоп ≤ {h} %",
 };

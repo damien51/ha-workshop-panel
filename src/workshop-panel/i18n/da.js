@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Advarsel varm i hvile (°C, 0 = fra)",
   safety_long_pause: "På pause i {minutes} min",
   safety_hot_idle: "Stadig varm i hvile ({temp} °C)",
+  monthly_budget: "Månedsbudget (0 = fra)",
+  failed_cost: "Fejlet: {cost}",
+  auto_off_in: "Slukker om {t}",
+  auto_off_cooling: "Venter på nedkøling",
+  auto_extractor_in: "Udsugning slukker om {t}",
+  auto_dryer_active: "Auto-stop ≤ {h} %",
 };

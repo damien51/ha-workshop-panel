@@ -259,4 +259,10 @@ export default {
   hot_idle_temp: "Упозорење вруће у мировању (°C, 0 = искључено)",
   safety_long_pause: "На паузи {minutes} min",
   safety_hot_idle: "Још вруће у мировању ({temp} °C)",
+  monthly_budget: "Месечни буџет (0 = искључено)",
+  failed_cost: "Неуспешно: {cost}",
+  auto_off_in: "Искључивање за {t}",
+  auto_off_cooling: "Чекање хлађења",
+  auto_extractor_in: "Извлакач искљ. за {t}",
+  auto_dryer_active: "Ауто-стоп ≤ {h} %",
 };

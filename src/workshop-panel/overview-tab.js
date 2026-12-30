@@ -6,7 +6,7 @@ export class WorkshopOverview {
   _overviewTab() {
     const machines = this._machines();
     if (!machines.length) return `<div class="empty-state">${this._t("no_machines")}</div>`;
-    return [this._kpis(), this._alerts(), machines.length > 1 ? this._bench(machines) : "", this._running(machines), this._loaded(machines), this._timeline()].join("");
+    return [this._kpis(), this._alerts(), this._autoStrip(), machines.length > 1 ? this._bench(machines) : "", this._running(machines), this._loaded(machines), this._timeline()].join("");
   }
 
   _kpis() {
@@ -55,6 +55,29 @@ export class WorkshopOverview {
       })
       .join("");
     return `<div class="alerts" role="alert">${rows}</div>`;
+  }
+
+  _autoStrip() {
+    const items = this._view.auto_status || [];
+    if (!items.length) return "";
+    const pills = items
+      .map((item) => {
+        if (item.kind === "extractor") {
+          return `<span class="pill info">${wsEsc(this._t("auto_extractor_in", { t: wsDuration(item.minutes, this._locale) }))}</span>`;
+        }
+        if (item.kind === "dryer") {
+          const parts = [item.name];
+          if (item.humidity) parts.push(this._t("auto_dryer_active", { h: wsNum(item.humidity, this._locale) }));
+          if (item.minutes != null) parts.push(wsDuration(item.minutes, this._locale));
+          return `<span class="pill info">${wsEsc(parts.join(" · "))}</span>`;
+        }
+        const status = item.cooling
+          ? this._t("auto_off_cooling")
+          : this._t("auto_off_in", { t: wsDuration(item.minutes, this._locale) });
+        return `<span class="pill info">${wsEsc(`${item.name} · ${status}`)}</span>`;
+      })
+      .join("");
+    return `<div class="auto-strip">${pills}</div>`;
   }
 
   _do_alert(el) {

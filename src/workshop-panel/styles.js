@@ -271,6 +271,11 @@ tbody tr:not(.edit-row):hover { background: color-mix(in srgb, var(--ws-accent) 
 .mb-card.on { border-color: var(--ws-accent); background: color-mix(in srgb, var(--ws-accent) 10%, var(--ws-card)); }
 .mb-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; }
 .mb-top strong { font-variant-numeric: tabular-nums; }
+.auto-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.trend { font-size: 12px; font-weight: 600; margin-left: 6px; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--c) 70%, var(--primary-text-color)); }
+.failed-cost { color: var(--bad); font-weight: 600; }
+.budget-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ws-line); display: flex; flex-direction: column; gap: 6px; }
+.budget-box strong { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
   .task-add-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .task-add-form button { grid-column: 1 / -1; justify-self: end; }
