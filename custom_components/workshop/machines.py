@@ -85,6 +85,8 @@ ROLE_WORDS: tuple[tuple[str, tuple[str, ...], tuple[str, ...]], ...] = (
     ("pause", ("button",), ("pause",)),
     ("resume", ("button",), ("resume",)),
     ("stop", ("button",), ("stop", "cancel")),
+    ("speed", ("sensor", "select"), ("speed_profile", "print_speed", "speed")),
+    ("air_quality", ("sensor",), ("air_quality", "pm25", "pm2_5", "tvoc", "voc")),
 )
 
 # The first state whose words a status holds. Offline comes first ("printer_offline" is not printing), preparing before
@@ -246,6 +248,12 @@ def match_roles(entries: Iterable[er.RegistryEntry]) -> dict[str, str]:
         ):
             roles["temperature"] = entry.entity_id
         elif (
+            entry.domain == "sensor"
+            and dc in ("pm25", "volatile_organic_compounds", "volatile_organic_compounds_parts", "aqi")
+            and "air_quality" not in roles
+        ):
+            roles["air_quality"] = entry.entity_id
+        elif (
             entry.domain == "switch"
             and "switch" not in roles
             and re.search(r"power|plug|outlet|socket", entry.entity_id)
@@ -296,7 +304,7 @@ def discover(hass: HomeAssistant) -> list[Machine]:
             integration=domain,
             device_id=device.id,
         )
-        entries = list(er.async_entries_for_device(ent_reg, device.id))
+        entries = [e for e in er.async_entries_for_device(ent_reg, device.id) if not e.disabled_by]
         if domain == "bambu_lab":
             _bambu_sensors(machine, entries)
             generated = re.fullmatch(rf"{re.escape(model)}_[A-Za-z0-9]{{10,}}", machine.name)
@@ -306,9 +314,7 @@ def discover(hass: HomeAssistant) -> list[Machine]:
             entries = [
                 e
                 for e in entries
-                if not e.disabled_by
-                and e.entity_id not in machine.equipment.values()
-                and e.translation_key != "target_chamber_temp"
+                if e.entity_id not in machine.equipment.values() and e.translation_key != "target_chamber_temp"
             ]
         machine.entities = match_roles(entries)
         if domain == "bambu_lab":
@@ -481,21 +487,20 @@ def machine_state(hass: HomeAssistant, machine: Machine) -> str:
     ents = machine.entities
     status = get(ents["status"]) if "status" in ents else None
     error = get(ents["error"]) if "error" in ents else None
-    said = None if status is None or status.state == "unavailable" else normalise(status.state)
+    switch = get(ents["switch"]) if "switch" in ents else None
+    said = None if status is None or status.state in ("unavailable", "unknown") else normalise(status.state)
     # A machine still at work stays at work: many errors are warnings (a Bambu Lab HMS about the AMS humidity)
     # that must not end the job; they still show as an alert.
     if said in k.ACTIVE_STATES:
         return said
-    if has_error(error):
-        return k.STATE_ERROR
-    if status is not None:
-        if status.state == "unavailable":
-            return k.STATE_OFFLINE
-        if said is not None:
-            return said
-    switch = get(ents["switch"]) if "switch" in ents else None
     if switch is not None and switch.state == "off":
         return k.STATE_OFFLINE
+    if status is not None and status.state == "unavailable":
+        return k.STATE_OFFLINE
+    if has_error(error):
+        return k.STATE_ERROR
+    if said is not None:
+        return said
     running = get(ents["running"]) if "running" in ents else None
     if running is not None:
         if running.state == "unavailable":
@@ -587,6 +592,8 @@ def snapshot(hass: HomeAssistant, machine: Machine, state: str) -> dict[str, Any
         "temperature": val("temperature"),
         "humidity": val("humidity"),
         "power_w": power_w(get(ents["power"])) if "power" in ents else None,
+        "air_quality": val("air_quality"),
+        "speed": text("speed"),
         "light_on": None if light is None else light.state == "on",
         "switch_on": None if switch is None else switch.state == "on",
         "camera": ents.get("camera"),

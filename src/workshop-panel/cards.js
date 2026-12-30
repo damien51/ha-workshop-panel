@@ -95,6 +95,8 @@ export class WorkshopCards {
     if (m.temperature !== null) out.push(tile(this._t("temperature"), this._temp(m.temperature)));
     if (m.humidity !== null) out.push(tile(this._t("humidity"), `${wsNum(m.humidity, loc)} %`));
     if (m.power_w !== null) out.push(tile(this._t("power"), `${wsNum(m.power_w, loc)} W`));
+    if (m.speed) out.push(tile(this._t("speed"), wsEsc(m.speed)));
+    if (m.air_quality !== null && m.air_quality !== undefined) out.push(tile(this._t("air_quality"), wsNum(m.air_quality, loc)));
     if (m.job_cost !== null && m.job_cost !== undefined) out.push(tile(this._t("cost_estimate"), this._money(m.job_cost)));
     if (m.job_cost_total !== null && m.job_cost_total !== undefined) out.push(tile(this._t("cost_expected"), this._money(m.job_cost_total)));
     return out.join("");
@@ -105,7 +107,7 @@ export class WorkshopCards {
     const end = wsEnd(m);
     const minutes = m.remaining_min ?? (end ? (end - Date.now()) / 60000 : 0);
     const left = end && minutes >= 1 ? ` <span class="left">· ${this._t("time_left", { t: wsDuration(minutes, this._locale) })}</span>` : "";
-    return `<div class="tile${left ? " wide" : ""}"><div class="lbl">${this._t("end")}</div><strong>${end ? wsTime(end, this._locale) : this._remaining(m)}${left}</strong></div>`;
+    return `<div class="tile${left ? " wide" : ""}"><div class="lbl">${this._t("end")}</div><strong>${end ? wsTime(end, this._locale, this._hass.config?.time_zone) : this._remaining(m)}${left}</strong></div>`;
   }
 
   _dualTools(m) {
@@ -163,6 +165,13 @@ export class WorkshopCards {
     return m.error || m.has_error ? `<div class="err">${wsIcon("M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", 16)}${wsEsc(m.error || this._t("state_error"))}</div>` : "";
   }
 
+  _shortageLine(m) {
+    const s = m.filament_shortage;
+    if (!s) return "";
+    const text = this._t("shortage_alert", { needed: wsMass(s.needed_g, this._locale), available: wsMass(s.available_g, this._locale) });
+    return `<div class="err">${wsIcon("M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z", 16)}${wsEsc(text)}</div>`;
+  }
+
   _fullCard(m) {
     const p = m.progress;
     const bar =
@@ -173,13 +182,13 @@ export class WorkshopCards {
     const pictured = this._hass.states[m.camera] || this._hass.states[m.cover]; // a real picture is drawn larger than a drawing
     return `<article class="full${pictured ? " pictured" : ""}">${this._media(m)}<div class="full-body"><div class="row wrap"><strong class="mname">${wsEsc(m.name)}</strong><span class="lbl">${wsEsc(sub)}</span>${this._pill(m)}<span class="grow"></span>${this._actions(m)}</div>${
       m.job && (WS_ACTIVE.includes(m.state) || m.has_error) ? `<div class="job">${wsEsc(m.job)}</div>` : ""
-    }${this._errorLine(m)}${bar}${this._tools(m)}<div class="tiles">${this._tiles(m)}</div></div>${this._rack(m)}</article>`;
+    }${this._errorLine(m)}${this._shortageLine(m)}${bar}${this._tools(m)}<div class="tiles">${this._tiles(m)}</div></div>${this._rack(m)}</article>`;
   }
 
   _compactRow(m) {
     const end = wsEnd(m);
     const tone = WS_TONE[m.state] || "idle";
-    return `<button class="crow" data-action="select" data-machine="${m.id}"><span class="dot ${tone}"></span><span class="cname"><strong>${wsEsc(m.name)}</strong> <span class="lbl">${wsEsc(m.model || "")}</span></span><span class="cjob">${wsEsc(m.job || this._stateLabel(m))}</span><span class="cbar"><span class="bar"><span style="width:${m.progress || 0}%"></span></span><strong>${m.progress !== null ? `${wsNum(m.progress, this._locale)} %` : ""}</strong></span><strong class="cend">${end ? wsTime(end, this._locale) : ""}</strong>${wsIcon("M9 6l6 6-6 6", 16)}</button>`;
+    return `<button class="crow" data-action="select" data-machine="${m.id}"><span class="dot ${tone}"></span><span class="cname"><strong>${wsEsc(m.name)}</strong> <span class="lbl">${wsEsc(m.model || "")}</span></span><span class="cjob">${wsEsc(m.job || this._stateLabel(m))}</span><span class="cbar"><span class="bar"><span style="width:${m.progress || 0}%"></span></span><strong>${m.progress !== null ? `${wsNum(m.progress, this._locale)} %` : ""}</strong></span><strong class="cend">${end ? wsTime(end, this._locale, this._hass.config?.time_zone) : ""}</strong>${wsIcon("M9 6l6 6-6 6", 16)}</button>`;
   }
 
   _benchTile(m, selected) {

@@ -10,23 +10,67 @@ from homeassistant.util import dt as dt_util
 
 from . import const as k
 
+COST_PARTS = ("cost_material", "cost_energy", "cost_wear")
 
-def job_cost(job: dict[str, Any], options: dict[str, Any], kind: str, kg_price: float | None = None) -> float:
-    """Material + energy + wear of a job, in the currency of Home Assistant."""
-    hours = (job.get("duration_s") or 0) / 3600
+
+def job_cost_parts(
+    job: dict[str, Any],
+    options: dict[str, Any],
+    kind: str,
+    kg_price: float | None = None,
+    wear_price: float | None = None,
+    electricity_price: float | None = None,
+) -> dict[str, float]:
+    """Material, energy, wear and total cost of a job, in the currency of Home Assistant."""
+    active_s = max(0, (job.get("duration_s") or 0) - (job.get("paused_s") or 0))
+    hours = active_s / 3600
     material = 0.0
     if job.get("material_g") is not None:
         if kind == k.KIND_RESIN:  # millilitres
             material = job["material_g"] / 1000 * float(options[k.CONF_RESIN_PRICE])
         else:
             material = job["material_g"] / 1000 * float(kg_price or options[k.CONF_FILAMENT_PRICE])
-    energy = (job.get("energy_kwh") or 0) * float(options[k.CONF_ELECTRICITY_PRICE])
-    wear = hours * float(options[k.CONF_WEAR_PRICE]) if kind in k.MACHINE_KINDS else 0.0
-    return round(material + energy + wear, 4)
+    elec_rate = float(options[k.CONF_ELECTRICITY_PRICE]) if electricity_price is None else float(electricity_price)
+    wear_rate = float(options[k.CONF_WEAR_PRICE]) if wear_price is None else float(wear_price)
+    energy = (job.get("energy_kwh") or 0) * elec_rate
+    wear = hours * wear_rate if kind in k.MACHINE_KINDS else 0.0
+    return {
+        "material": round(material, 4),
+        "energy": round(energy, 4),
+        "wear": round(wear, 4),
+        "total": round(material + energy + wear, 4),
+    }
+
+
+def job_cost(
+    job: dict[str, Any],
+    options: dict[str, Any],
+    kind: str,
+    kg_price: float | None = None,
+    **rates: float | None,
+) -> float:
+    """Material + energy + wear of a job, in the currency of Home Assistant."""
+    return job_cost_parts(job, options, kind, kg_price, **rates)["total"]
+
+
+def correct_cost(job: dict[str, Any], cost: float) -> None:
+    """Give a job the cost typed by the user, its breakdown kept in proportion (dropped when there was none)."""
+    before = sum(job.get(key) or 0 for key in COST_PARTS)
+    for key in COST_PARTS:
+        if before > 0:
+            job[key] = round((job.get(key) or 0) * cost / before, 4)
+        else:
+            job.pop(key, None)
+    job["cost"] = round(cost, 4)
 
 
 def expected_cost(
-    job: dict[str, Any], machine: dict[str, Any], options: dict[str, Any], kg_price: float | None = None
+    job: dict[str, Any],
+    machine: dict[str, Any],
+    options: dict[str, Any],
+    kg_price: float | None = None,
+    wear_price: float | None = None,
+    electricity_price: float | None = None,
 ) -> float | None:
     """The cost of a job once finished, from the slicer's weight and the time left; None while it cannot be told."""
     left, spent = machine.get("remaining_min"), job.get("duration_s") or 0
@@ -39,7 +83,9 @@ def expected_cost(
         "material_g": job["planned_g"],
         "energy_kwh": (job.get("energy_kwh") or 0) * total / spent,
     }
-    return job_cost(whole, options, machine["kind"], kg_price)
+    return job_cost(
+        whole, options, machine["kind"], kg_price, wear_price=wear_price, electricity_price=electricity_price
+    )
 
 
 class Tracker:
@@ -85,6 +131,8 @@ class Tracker:
             gap = 0.0 if prev is None else min(max(0.0, (now - prev).total_seconds()), k.MAX_GAP_S)
             if state == k.STATE_RUNNING:
                 self.data["hours"][mid] = self.data["hours"].get(mid, 0) + gap
+            elif job is not None and state == k.STATE_PAUSED and last["state"] == k.STATE_PAUSED:
+                job["paused_s"] = job.get("paused_s", 0.0) + gap
             if job is not None and machine.get("power_w") is not None and energy_kwh is None:
                 job["energy_kwh"] = (job.get("energy_kwh") or 0) + machine["power_w"] * gap / 3_600_000
         if active and job is None:
@@ -137,6 +185,10 @@ class Tracker:
         start = dt_util.parse_datetime(job["start"]) or end
         job["end"] = end.isoformat()
         job["duration_s"] = round((end - start).total_seconds())
+        if job.get("paused_s"):
+            job["paused_s"] = round(job["paused_s"])
+        else:
+            job.pop("paused_s", None)
         old_code = job.pop("old_code", False)
         job["result"] = (
             "cancelled"
@@ -151,11 +203,14 @@ class Tracker:
             job["energy_kwh"] = max(0.0, energy_kwh - job["energy_start"])
         job.pop("energy_start", None)
         job.pop("told", None)
+        job.pop("shortage_told", None)
         planned = job.pop("planned_g", None)
         if planned is not None and job["result"] == "finished":
             job["material_g"] = planned
         if weight is not None and job.get("material_g") is None:
             job["material_g"] = weight
+        if machine.get("kind") == k.KIND_RESIN and job.get("material_g") is not None:
+            job["material_unit"] = "ml"
         if job["duration_s"] < 60:  # a blip of the status, not a job
             return None
         self.data["job_counts"][mid] = self.data["job_counts"].get(mid, 0) + 1
@@ -260,20 +315,30 @@ def mark_done(task: dict[str, Any], data: dict[str, Any], now: datetime, head_ho
 # ── Statistics ──
 
 
-def period_stats(jobs: list[dict[str, Any]], since: datetime) -> dict[str, Any]:
+def period_stats(jobs: list[dict[str, Any]], since: datetime, resin_machines: set[str] | None = None) -> dict[str, Any]:
     chosen = [j for j in jobs if (dt_util.parse_datetime(j.get("end") or "") or since) >= since]
     finished = len([j for j in chosen if j.get("result") == "finished"])
     failed = len([j for j in chosen if j.get("result") == "failed"])
     ended = finished + failed  # a job stopped by the user is neither a success nor a failure
+
+    def is_resin(job: dict[str, Any]) -> bool:
+        return job.get("material_unit") == "ml" or (resin_machines is not None and job.get("machine") in resin_machines)
+
+    # The jobs recorded without a breakdown (before 1.9.0, or a cost typed by hand) are told apart.
+    parts = {key: sum(j.get(key) or 0 for j in chosen) for key in COST_PARTS}
+    cost = sum(j.get("cost") or 0 for j in chosen)
     return {
         "jobs": len(chosen),
         "finished": finished,
         "failed": failed,
         "success_rate": round(100 * finished / ended) if ended else None,
         "hours": round(sum(j.get("duration_s") or 0 for j in chosen) / 3600, 2),
-        "material_g": round(sum(j.get("material_g") or 0 for j in chosen), 1),
+        "material_g": round(sum(j.get("material_g") or 0 for j in chosen if not is_resin(j)), 1),
+        "material_ml": round(sum(j.get("material_g") or 0 for j in chosen if is_resin(j)), 1),
         "energy_kwh": round(sum(j.get("energy_kwh") or 0 for j in chosen), 3),
-        "cost": round(sum(j.get("cost") or 0 for j in chosen), 2),
+        "cost": round(cost, 2),
+        **{key: round(value, 2) for key, value in parts.items()},
+        "cost_other": round(max(0.0, cost - sum(parts.values())), 2),
     }
 
 

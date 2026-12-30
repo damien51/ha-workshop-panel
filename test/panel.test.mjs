@@ -589,3 +589,217 @@ test("nothing an integration gives becomes markup in the headers", () => {
   for (const r of el._view.stock) r.color = bad;
   for (const tab of ["workshop", "machines", "materials", "history", "upkeep", "settings"]) assert.ok(!header(el, tab).includes("<img"), tab);
 });
+
+test("deleting a machine asks first", () => {
+  const { Panel } = load();
+  const el = new Panel();
+  el._view = mockView();
+  el.hass = mockHass("fr");
+  const sent = [];
+  el._ws = (msg) => {
+    sent.push(msg);
+    return Promise.resolve({});
+  };
+  el._do_delete_machine({ dataset: { machine: "m2" } });
+  assert.equal(sent.length, 0);
+  assert.match(el._confirm.text, /xTool P2 · Supprimer/);
+  el._do_confirm();
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].type, "workshop/machine/delete");
+  assert.equal(sent[0].machine, "m2");
+  assert.equal(el._confirm, null);
+});
+
+test("history shows resin in mL/L and filament in g/kg", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._ui.period = "today";
+  el._view.stats.today = { ...el._view.stats.today, material_g: 80, material_ml: 1200 };
+  const [base] = el._view.jobs;
+  el._view.jobs = [
+    { ...base, id: "j1", machine: "m1", material_g: 48 },
+    { ...base, id: "j2", machine: "m3", material_g: 120, material_unit: "ml" },
+  ];
+  const html = el._historyResults().join("");
+  assert.match(html, /80 g · 1\.2 L/);
+  assert.match(html, />48 g</);
+  assert.match(html, />120 mL</);
+});
+
+test("printer glow gradient ids are unique per machine and deterministic", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  const m1 = el._view.machines[0];
+  const m2 = { ...m1, id: "m4", name: "P1S 2" };
+  const a = el._benchTile(m1, false);
+  const b = el._benchTile(m2, false);
+  assert.equal(a, el._benchTile(m1, false));
+  const idA = a.match(/id="(ws-glow-[^"]+)"/)?.[1];
+  const idB = b.match(/id="(ws-glow-[^"]+)"/)?.[1];
+  assert.ok(idA && idB && idA !== idB);
+  assert.ok(a.includes(`url(#${idA})`) && b.includes(`url(#${idB})`));
+});
+
+test("history filters, cost breakdown, job deletion confirmation and csv escaping work", () => {
+  const { Panel } = load();
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._ui.period = "today";
+  el._view.stats.today = { ...el._view.stats.today, cost: 2.5, cost_material: 1.5, cost_energy: 0.4, cost_wear: 0.6 };
+  const [base] = el._view.jobs;
+  el._view.jobs = [
+    { ...base, id: "j1", machine: "m1", name: "=SUM(A1)", result: "finished", note: "First layer ok" },
+    { ...base, id: "j2", machine: "m3", name: "Bracket", result: "failed", material_unit: "ml", material_g: 50 },
+  ];
+  const full = el._historyResults().join("");
+  assert.match(full, /Material €1\.50 · Energy €0\.40 · Wear €0\.60/);
+  assert.doesNotMatch(full, /Other/);
+  assert.match(full, /First layer ok/);
+  // Jobs older than the breakdown: apart when there are others, no empty bar when there is nothing else.
+  el._view.stats.today = { ...el._view.stats.today, cost: 4, cost_other: 1.5 };
+  assert.match(el._historyResults().join(""), /Wear €0\.60 · Other €1\.50/);
+  el._view.stats.today = { ...el._view.stats.today, cost_material: 0, cost_energy: 0, cost_wear: 0, cost_other: 4 };
+  assert.doesNotMatch(el._historyResults().join(""), /cost-bar/);
+  el._ui.jobResult = "failed";
+  const filtered = el._filteredJobs(el._view.jobs);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].id, "j2");
+  const csv = el._buildCsv(el._view.jobs, { m1: "P1S", m3: "Saturn 4" });
+  assert.ok(csv.startsWith("\uFEFF"));
+  assert.ok(csv.includes(`"'=SUM(A1)"`));
+  assert.ok(csv.includes(`"ml"`));
+  const sent = [];
+  el._ws = (msg) => {
+    sent.push(msg);
+    return Promise.resolve({});
+  };
+  el._do_job_delete({ dataset: { job: "j2" } });
+  assert.equal(sent.length, 0);
+  assert.match(el._confirm.text, /Bracket · Delete/);
+  el._do_confirm();
+  assert.equal(sent.length, 1);
+  assert.deepEqual({ ...sent[0] }, { type: "workshop/job", op: "delete", job: "j2" });
+});
+
+test("upkeep shows history log and inline edit editor for non-head tasks", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  const initial = el._upkeepTab();
+  assert.match(initial, /class="task-log"/);
+  assert.match(initial, /History · 1/);
+  assert.match(initial, /data-action="task_edit" data-task="t1"/);
+  el._ui.editTask = "t1";
+  assert.match(el._upkeepTab(), /data-form="task_edit" data-task="t1"/);
+});
+
+test("filament shortage shows on machine card and alert banner", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  const m = el._view.machines[0];
+  m.filament_shortage = { needed_g: 200, available_g: 80, slot: "PLA Basic" };
+  el._view.alerts.push({ kind: "shortage", machine: m.id, name: m.name, needed_g: 200, available_g: 80, slot: "PLA Basic" });
+  assert.match(el._fullCard(m), /Not enough filament: 200 g needed, 80 g left/);
+  assert.match(el._alerts(), /Not enough filament: 200 g needed, 80 g left/);
+});
+
+test("kpis navigate and alerts differentiate severity tones", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._view.alerts.push({ kind: "task", machine: "m1", name: "P1S", key: "lubricate_rails" });
+  const alerts = el._alerts();
+  assert.match(alerts, /class="alert-row bad"/);
+  assert.match(alerts, /class="alert-row warn"/);
+  const kpis = el._kpis();
+  assert.match(kpis, /<button type="button" class="kpi" data-action="kpi" data-key="machines" data-target="machines">/);
+  el._tab = "workshop";
+  el._do_kpi({ dataset: { target: "machines" } });
+  assert.equal(el._tab, "machines");
+  el._ui.source = "empty";
+  el._do_kpi({ dataset: { target: "materials" } });
+  assert.equal(el._tab, "materials");
+  assert.equal(el._ui.source, "all");
+});
+
+test("stacked cost bar, curve machine filter, upkeep grid and balanced settings render cleanly", async () => {
+  const el = new Panel();
+  el.hass = {
+    ...mockHass("en"),
+    states: {
+      "sensor.p1s_nozzle": { attributes: { state_class: "measurement", unit_of_measurement: "°C" } },
+      "sensor.saturn_temp": { attributes: { state_class: "measurement", unit_of_measurement: "°C" } },
+    },
+    callWS: async () => ({
+      "sensor.p1s_nozzle": [{ start: Date.parse("2026-12-19T11:55:00+00:00"), mean: 215, min: 200, max: 220 }],
+      "sensor.saturn_temp": [{ start: Date.parse("2026-12-19T11:55:00+00:00"), mean: 25, min: 22, max: 26 }],
+    }),
+  };
+  el._view = mockView();
+  el._view.machines[1].entities = {};
+  el._view.machines[2].entities = { temperature: "sensor.saturn_temp" };
+  el._view.stats.today = { ...el._view.stats.today, cost: 2.5, cost_material: 1.5, cost_energy: 0.4, cost_wear: 0.6 };
+  el._tab = "history";
+  const results = { querySelectorAll: () => [] };
+  el.shadowRoot.querySelector = (s) => (s === ".history-results" ? results : null);
+  const first = el._historyResults().join("");
+  assert.match(first, /class="cost-bar"/);
+  assert.match(first, /class="seg-mat"/);
+  assert.match(first, /class="seg-nrg"/);
+  assert.match(first, /class="seg-wear"/);
+  assert.match(first, /data-action="curve_machine" data-machine="m1"/);
+  await flushPanel();
+  assert.match(results.innerHTML, /class="area"/);
+  assert.match(results.innerHTML, /class="curve-now">215 °C/);
+  assert.match(results.innerHTML, /Saturn 4 · Temperature/);
+  el._do_curve_machine({ dataset: { machine: "m1" } });
+  assert.match(results.innerHTML, /P1S · Nozzle/);
+  assert.doesNotMatch(results.innerHTML, /Saturn 4 · Temperature/);
+  const upkeep = el._upkeepTab();
+  assert.match(upkeep, /class="task-info"/);
+  assert.match(upkeep, /class="task-prog"/);
+  assert.match(upkeep, /class="task-actions"/);
+  assert.match(upkeep, /class="form task-add-form"/);
+  const settings = el._settingsTab();
+  assert.equal((settings.match(/class="col"/g) || []).length, 2);
+  assert.match(settings, /class="span2"><span class="lbl small">Dynamic electricity price sensor/);
+});
+
+test("machine breakdown, add job form, low stock filter and quiet hours settings", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  const [base] = el._view.jobs;
+  el._view.jobs = [
+    { ...base, id: "j1", machine: "m1", cost: 3.2, result: "finished", duration_s: 3600 },
+    { ...base, id: "j2", machine: "m3", cost: 1.8, result: "failed", duration_s: 1800 },
+  ];
+  el._tab = "history";
+  const results = { querySelectorAll: () => [] };
+  el.shadowRoot.querySelector = (s) => (s === ".history-results" ? results : null);
+  const hist = el._historyResults().join("");
+  assert.match(hist, /class="mb-grid"/);
+  assert.equal((hist.match(/class="tile mb-card/g) || []).length, 2);
+  el._do_machine_filter({ dataset: { machine: "m3" } });
+  assert.equal(el._ui.jobMachine, "m3");
+  el._do_machine_filter({ dataset: { machine: "m3" } });
+  assert.equal(el._ui.jobMachine, "all");
+  el._do_job_add_toggle();
+  assert.match(results.innerHTML, /data-form="job_add"/);
+  el._do_job_add_toggle();
+  assert.doesNotMatch(results.innerHTML, /data-form="job_add"/);
+  const mat = el._materialsTab();
+  assert.match(mat, /data-source="low"/);
+  el._tab = "workshop";
+  el._do_kpi({ dataset: { target: "low_stock" } });
+  assert.equal(el._tab, "materials");
+  assert.equal(el._ui.source, "low");
+  const settings = el._settingsTab();
+  for (const name of ["quiet_start", "quiet_end", "quiet_allow_errors"]) {
+    assert.ok(settings.includes(`name="${name}"`), name);
+  }
+});

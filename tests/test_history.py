@@ -7,7 +7,16 @@ from datetime import timedelta
 from homeassistant.util import dt as dt_util
 
 from custom_components.workshop import const as k
-from custom_components.workshop.history import Tracker, job_cost, mark_done, period_stats, suggest_tasks, task_status
+from custom_components.workshop.history import (
+    Tracker,
+    correct_cost,
+    job_cost,
+    job_cost_parts,
+    mark_done,
+    period_stats,
+    suggest_tasks,
+    task_status,
+)
 
 NOW = dt_util.parse_datetime("2026-12-19T10:00:00+00:00")
 OPTIONS = dict(k.DEFAULTS)
@@ -192,3 +201,67 @@ def test_a_code_left_by_the_job_before_does_not_cancel_the_next_one() -> None:
     _every_30s(tracker, _view("running", cancelled=False), NOW + timedelta(hours=1, minutes=2), 10)
     job = tracker.update(_view("failed", cancelled=False), None, None, NOW + timedelta(hours=1, minutes=12))
     assert job is not None and job["result"] == "failed"
+
+
+def test_paused_time_is_excluded_from_wear_cost() -> None:
+    data: dict = {}
+    tracker = Tracker(data)
+    _every_30s(tracker, _view("running"), NOW, 30)
+    _every_30s(tracker, _view("paused"), NOW + timedelta(minutes=30), 60)
+    job = tracker.update(_view("finished"), None, None, NOW + timedelta(minutes=90))
+    assert job is not None and job["duration_s"] == 90 * 60 and job["paused_s"] == 60 * 60
+    assert round(job_cost(job, OPTIONS, k.KIND_PRINTER), 2) == round(0.5 * OPTIONS[k.CONF_WEAR_PRICE], 2)
+
+
+def test_resin_and_filament_materials_are_kept_apart() -> None:
+    data: dict = {}
+    tracker = Tracker(data)
+    resin = _view("running", id="s4", kind=k.KIND_RESIN)
+    tracker.update(resin, None, 120.0, NOW)
+    job = tracker.update({**resin, "state": "finished"}, None, 120.0, NOW + timedelta(minutes=10))
+    assert job is not None and job["material_unit"] == "ml"
+    jobs = [
+        job,
+        {"machine": "p1s", "end": NOW.isoformat(), "result": "finished", "material_g": 45.5},
+        {"machine": "legacy_resin", "end": NOW.isoformat(), "result": "finished", "material_g": 80.0},
+    ]
+    stats = period_stats(jobs, NOW - timedelta(minutes=1), resin_machines={"legacy_resin"})
+    assert stats["material_g"] == 45.5 and stats["material_ml"] == 200.0
+
+
+def test_job_cost_parts_and_overrides() -> None:
+    job = {"duration_s": 7200, "material_g": 100, "energy_kwh": 0.5}
+    parts = job_cost_parts(job, OPTIONS, k.KIND_PRINTER, kg_price=25, wear_price=0.5, electricity_price=0.4)
+    assert parts == {"material": 2.5, "energy": 0.2, "wear": 1.0, "total": 3.7}
+    assert job_cost(job, OPTIONS, k.KIND_PRINTER, kg_price=25, wear_price=0.5, electricity_price=0.4) == 3.7
+    jobs = [
+        {
+            "end": NOW.isoformat(),
+            "result": "finished",
+            "cost": 3.7,
+            "cost_material": 2.5,
+            "cost_energy": 0.2,
+            "cost_wear": 1.0,
+        },
+        {
+            "end": NOW.isoformat(),
+            "result": "finished",
+            "cost": 1.0,
+            "cost_material": 0.6,
+            "cost_energy": 0.1,
+            "cost_wear": 0.3,
+        },
+    ]
+    stats = period_stats(jobs, NOW - timedelta(minutes=1))
+    assert (stats["cost_material"], stats["cost_energy"], stats["cost_wear"]) == (3.1, 0.3, 1.3)
+
+
+def test_the_cost_of_jobs_without_a_breakdown_is_told_apart() -> None:
+    now = dt_util.utcnow()
+    end = now.isoformat()
+    old = {"end": end, "result": "finished", "cost": 3.0}
+    new = {"end": end, "result": "finished", "cost": 2.0, "cost_material": 1.2, "cost_energy": 0.3, "cost_wear": 0.5}
+    stats = period_stats([old, new], now - timedelta(days=1))
+    assert (stats["cost"], stats["cost_material"], stats["cost_other"]) == (5.0, 1.2, 3.0)
+    correct_cost(old, 4)
+    assert old["cost"] == 4 and "cost_material" not in old
