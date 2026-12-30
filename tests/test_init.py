@@ -418,6 +418,24 @@ async def test_actions_are_for_administrators(hass: HomeAssistant, hass_read_onl
     assert len(pressed) == 1
 
 
+async def test_log_job_service(hass: HomeAssistant, hass_read_only_user) -> None:
+    entry = await _setup(hass)
+    manager = entry.runtime_data
+    mid = manager.machines[0].id
+    payload = {"machine": mid, "name": "NFC job", "duration_min": 30, "energy_kwh": 0.1}
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, "log_job", payload, blocking=True, context=Context(user_id=hass_read_only_user.id)
+        )
+    await hass.services.async_call(DOMAIN, "log_job", payload, blocking=True)
+    added = manager.data["jobs"][-1]
+    assert added["name"] == "NFC job" and added["manual"] is True and added["cost"] > 0
+    assert manager.data["job_counts"][mid] == 1
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(DOMAIN, "log_job", {"machine": "nope", "name": "Oops"}, blocking=True)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_a_job_added_then_deleted_leaves_no_hours_and_a_new_cost_keeps_its_parts(hass: HomeAssistant) -> None:
     manager = (await _setup(hass)).runtime_data
     mid = manager.machines[0].id

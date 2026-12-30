@@ -43,6 +43,7 @@ from .machines import (
     finite,
     machine_state,
     material,
+    max_nozzle_temp,
     number,
     rack_heads,
     says_nothing,
@@ -55,6 +56,11 @@ _LOGGER = logging.getLogger(__name__)
 MAX_SENT_JOBS = 500
 LOW_STOCK_REPEAT = timedelta(days=7)
 PAUSE_ANSWER = timedelta(minutes=2)  # a pause this soon after the panel asked for it is the user's
+HOT_IDLE_GRACE = timedelta(minutes=5)
+
+
+def _power_domain(entity_id: str) -> str:
+    return "fan" if entity_id.startswith("fan.") else "switch"
 
 
 def options_of(entry: ConfigEntry) -> dict[str, Any]:
@@ -100,6 +106,8 @@ class WorkshopManager:
         self._tracked: CALLBACK_TYPE | None = None
         self._rediscover = True
         self._paused_here: dict[str, datetime] = {}  # paused from the panel: not worth a notification
+        self._safety_sent: set[tuple[str, str]] = set()
+        self._safety_active: list[dict[str, Any]] = []
         self._save_due: float | None = None
         self._refresh_lock = asyncio.Lock()
         self._debounce = Debouncer(hass, _LOGGER, cooldown=1, immediate=False, function=self.async_refresh)
@@ -134,6 +142,9 @@ class WorkshopManager:
         self.auto.setdefault("ended", {})
         self.auto.setdefault("extractors_on", [])
         self.auto.setdefault("extract_until", None)
+        self.auto.setdefault("dryer_since", {})
+        self.auto.setdefault("paused_since", {})
+        self.auto.setdefault("hot_idle_since", {})
         await self.async_refresh()
         self._unsubs.append(async_track_time_interval(self.hass, self._tick, timedelta(seconds=k.UPDATE_INTERVAL)))
         for event in (dr.EVENT_DEVICE_REGISTRY_UPDATED, er.EVENT_ENTITY_REGISTRY_UPDATED):
@@ -285,6 +296,7 @@ class WorkshopManager:
             if not view["hidden"] and suggest_tasks(self.data, view, now):
                 changed = True
         await self._automations(views, now)
+        await self._safety_alerts(views, options, now)
         await self._notify_stock(stock_rows, options, now)
         self.view = self._build(views, stock_rows, options, now)
         await self._notify_upkeep(self.view["tasks"], {v["id"] for v in views if not v["hidden"]}, options, now)
@@ -335,6 +347,7 @@ class WorkshopManager:
                 for v in shown
                 if v.get("filament_shortage")
             ]
+            + list(self._safety_active)
             + [
                 {
                     "kind": "task",
@@ -408,7 +421,25 @@ class WorkshopManager:
             if now - ended >= timedelta(minutes=float(options[k.CONF_AUTO_OFF_DELAY])) and cool:
                 del auto["ended"][view["id"]]
                 if view["switch_on"]:
-                    await self._call("switch", "turn_off", machine.entities["switch"])
+                    eid = machine.entities["switch"]
+                    await self._call(_power_domain(eid), "turn_off", eid)
+        dryer_since: dict[str, str] = auto.setdefault("dryer_since", {})
+        for view in views:
+            machine = by_id[view["id"]]
+            if machine.kind != k.KIND_DRYER or "switch" not in machine.entities:
+                continue
+            eid = machine.entities["switch"]
+            if not options[k.CONF_DRYER_AUTO_OFF] or not view["switch_on"]:
+                dryer_since.pop(view["id"], None)
+                continue
+            since = dt_util.parse_datetime(dryer_since.setdefault(view["id"], now.isoformat())) or now
+            hum_limit = float(options[k.CONF_DRYER_HUMIDITY])
+            max_h = float(options[k.CONF_DRYER_MAX_HOURS])
+            dry_enough = hum_limit > 0 and view.get("humidity") is not None and view["humidity"] <= hum_limit
+            timed_out = max_h > 0 and now - since >= timedelta(hours=max_h)
+            if dry_enough or timed_out:
+                del dryer_since[view["id"]]
+                await self._call(_power_domain(eid), "turn_off", eid)
         extractors = [m for m in self.machines if m.kind == k.KIND_EXTRACTOR and "switch" in m.entities]
         aq_limit = float(options.get(k.CONF_AIR_QUALITY_THRESHOLD) or 0)
         air_bad = aq_limit > 0 and any(v.get("air_quality") is not None and v["air_quality"] >= aq_limit for v in views)
@@ -424,16 +455,72 @@ class WorkshopManager:
         if needs:
             auto["extract_until"] = (now + timedelta(minutes=float(options[k.CONF_EXTRACTOR_DELAY]))).isoformat()
             for m in extractors:
-                if self.hass.states.is_state(m.entities["switch"], "off") and m.id not in auto["extractors_on"]:
-                    await self._call("switch", "turn_on", m.entities["switch"])
+                eid = m.entities["switch"]
+                if self.hass.states.is_state(eid, "off") and m.id not in auto["extractors_on"]:
+                    await self._call(_power_domain(eid), "turn_on", eid)
                     auto["extractors_on"].append(m.id)
         elif until is not None and now >= until:
             auto["extract_until"] = None
             for m in extractors:
                 if m.id in auto["extractors_on"]:
-                    await self._call("switch", "turn_off", m.entities["switch"])
+                    eid = m.entities["switch"]
+                    await self._call(_power_domain(eid), "turn_off", eid)
             auto["extractors_on"].clear()
         if repr(auto) != before:
+            self._save_soon()
+
+    async def _safety_alerts(self, views: list[dict[str, Any]], options: dict[str, Any], now: datetime) -> None:
+        auto = self.auto
+        paused_since: dict[str, str] = auto.setdefault("paused_since", {})
+        hot_since: dict[str, str] = auto.setdefault("hot_idle_since", {})
+        before = (repr(paused_since), repr(hot_since))
+        pause_min = float(options[k.CONF_PAUSE_ALERT_MIN])
+        hot_temp = float(options[k.CONF_HOT_IDLE_TEMP])
+        by_id = {m.id: m for m in self.machines}
+        active: list[dict[str, Any]] = []
+        live_keys: set[tuple[str, str]] = set()
+        async def _emit(
+            mid: str, name: str, reason: str, detail: dict[str, Any], view: dict[str, Any], machine: Machine
+        ) -> None:
+            key = (mid, reason)
+            live_keys.add(key)
+            active.append({"kind": "safety", "reason": reason, "machine": mid, "name": name, **detail})
+            if key in self._safety_sent:
+                return
+            self._safety_sent.add(key)
+            self.hass.bus.async_fire(
+                k.EVENT_SAFETY_ALERT,
+                {"machine_id": mid, "machine_name": name, "reason": reason, **detail},
+            )
+            title, msg = notify_text(
+                self.hass.config.language, reason, machine=name, job=view.get("job") or "", **detail
+            )
+            await self._notify(title, msg, self._picture(machine), critical=True)
+
+        for view in views:
+            mid, name = view["id"], view["name"]
+            if view["hidden"]:
+                paused_since.pop(mid, None)
+                hot_since.pop(mid, None)
+                continue
+            if pause_min > 0 and view["state"] == k.STATE_PAUSED:
+                since = dt_util.parse_datetime(paused_since.setdefault(mid, now.isoformat())) or now
+                if now - since >= timedelta(minutes=pause_min):
+                    mins = round((now - since).total_seconds() / 60)
+                    await _emit(mid, name, "long_pause", {"minutes": mins}, view, by_id[mid])
+            else:
+                paused_since.pop(mid, None)
+            temp = max_nozzle_temp(self.hass, by_id[mid]) if hot_temp > 0 else None
+            if hot_temp > 0 and view["state"] == k.STATE_IDLE and temp is not None and temp >= hot_temp:
+                since = dt_util.parse_datetime(hot_since.setdefault(mid, now.isoformat())) or now
+                ended = dt_util.parse_datetime(auto["ended"].get(mid) or "")
+                if now - since >= HOT_IDLE_GRACE and (ended is None or now - ended >= HOT_IDLE_GRACE):
+                    await _emit(mid, name, "hot_idle", {"temp": round(temp)}, view, by_id[mid])
+            else:
+                hot_since.pop(mid, None)
+        self._safety_sent &= live_keys
+        self._safety_active = active
+        if (repr(paused_since), repr(hot_since)) != before:
             self._save_soon()
 
     async def _call(self, domain: str, service: str, entity_id: str) -> None:
@@ -570,10 +657,11 @@ class WorkshopManager:
         elif action == "light" and "light" in ents:
             await self.hass.services.async_call("light", "toggle", {"entity_id": ents["light"]}, blocking=True)
         elif action in ("power_on", "power_off") and "switch" in ents:
+            eid = ents["switch"]
             await self.hass.services.async_call(
-                "switch",
+                _power_domain(eid),
                 "turn_on" if action == "power_on" else "turn_off",
-                {"entity_id": ents["switch"]},
+                {"entity_id": eid},
                 blocking=True,
             )
         else:
@@ -837,7 +925,9 @@ class WorkshopManager:
         seeded = self.data.get("seeded")
         if isinstance(seeded, list) and machine_id in seeded:
             seeded.remove(machine_id)
-        self.auto.get("ended", {}).pop(machine_id, None)
+        for auto_key in ("ended", "dryer_since", "paused_since", "hot_idle_since"):
+            self.auto.get(auto_key, {}).pop(machine_id, None)
+        self._safety_sent = {item for item in self._safety_sent if item[0] != machine_id}
         extractors_on = self.auto.get("extractors_on")
         if isinstance(extractors_on, list) and machine_id in extractors_on:
             extractors_on.remove(machine_id)

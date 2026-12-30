@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable
+from typing import Any
+
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -17,8 +20,21 @@ from .panel import async_register_panel, async_remove_panel
 PLATFORMS: list[Platform] = [Platform.SENSOR]
 SERVICE_MARK_TASK_DONE = "mark_task_done"
 SERVICE_MACHINE_ACTION = "machine_action"
+SERVICE_LOG_JOB = "log_job"
 TASK_DONE_SCHEMA = vol.Schema({vol.Required("task"): str})
 MACHINE_ACTION_SCHEMA = vol.Schema({vol.Required("machine"): str, vol.Required("action"): vol.In(websocket.ACTIONS)})
+LOG_JOB_SCHEMA = vol.Schema(
+    {
+        vol.Required("machine"): str,
+        vol.Required("name"): str,
+        vol.Optional("result", default="finished"): vol.In(("finished", "failed", "cancelled")),
+        vol.Optional("duration_min"): websocket.OPTIONAL_NUMBER,
+        vol.Optional("material_g"): websocket.OPTIONAL_NUMBER,
+        vol.Optional("energy_kwh"): websocket.OPTIONAL_NUMBER,
+        vol.Optional("cost"): websocket.OPTIONAL_NUMBER,
+        vol.Optional("note"): str,
+    }
+)
 
 type WorkshopConfigEntry = ConfigEntry[WorkshopManager]
 
@@ -33,26 +49,28 @@ def _active_manager(hass: HomeAssistant) -> WorkshopManager:
 def _async_register_services(hass: HomeAssistant) -> None:
     """The actions of the panel, for administrators only like the panel; automations and scripts may call them."""
 
-    async def handle_mark_task_done(call: ServiceCall) -> None:
+    async def _call_manager(coro: Awaitable[Any]) -> None:
         try:
-            await _active_manager(hass).async_task("done", {"id": call.data["task"]})
+            await coro
         except (KeyError, ValueError) as err:
             raise HomeAssistantError(str(err)) from err
+
+    async def handle_mark_task_done(call: ServiceCall) -> None:
+        await _call_manager(_active_manager(hass).async_task("done", {"id": call.data["task"]}))
 
     async def handle_machine_action(call: ServiceCall) -> None:
-        try:
-            await _active_manager(hass).async_action(call.data["machine"], call.data["action"])
-        except (KeyError, ValueError) as err:
-            raise HomeAssistantError(str(err)) from err
+        await _call_manager(_active_manager(hass).async_action(call.data["machine"], call.data["action"]))
 
-    if not hass.services.has_service(DOMAIN, SERVICE_MARK_TASK_DONE):
-        async_register_admin_service(
-            hass, DOMAIN, SERVICE_MARK_TASK_DONE, handle_mark_task_done, schema=TASK_DONE_SCHEMA
-        )
-    if not hass.services.has_service(DOMAIN, SERVICE_MACHINE_ACTION):
-        async_register_admin_service(
-            hass, DOMAIN, SERVICE_MACHINE_ACTION, handle_machine_action, schema=MACHINE_ACTION_SCHEMA
-        )
+    async def handle_log_job(call: ServiceCall) -> None:
+        await _call_manager(_active_manager(hass).async_job("add", dict(call.data)))
+
+    for service, handler, schema in (
+        (SERVICE_MARK_TASK_DONE, handle_mark_task_done, TASK_DONE_SCHEMA),
+        (SERVICE_MACHINE_ACTION, handle_machine_action, MACHINE_ACTION_SCHEMA),
+        (SERVICE_LOG_JOB, handle_log_job, LOG_JOB_SCHEMA),
+    ):
+        if not hass.services.has_service(DOMAIN, service):
+            async_register_admin_service(hass, DOMAIN, service, handler, schema=schema)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: WorkshopConfigEntry) -> bool:
@@ -93,6 +111,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: WorkshopConfigEntry) ->
     if unloaded:
         await entry.runtime_data.async_stop()
         async_remove_panel(hass)
-        for service in (SERVICE_MARK_TASK_DONE, SERVICE_MACHINE_ACTION):
+        for service in (SERVICE_MARK_TASK_DONE, SERVICE_MACHINE_ACTION, SERVICE_LOG_JOB):
             hass.services.async_remove(DOMAIN, service)
     return unloaded

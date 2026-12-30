@@ -102,6 +102,11 @@ CONF_AUTO_OFF_DELAY: Final = "auto_off_delay"  # minutes
 CONF_EXTRACTOR_FOLLOW: Final = "extractor_follow"  # run the extractors while a laser or an enclosed print runs
 CONF_EXTRACTOR_DELAY: Final = "extractor_delay"  # minutes after the end
 CONF_AIR_QUALITY_THRESHOLD: Final = "air_quality_threshold"  # run extractors when sensor >= threshold (0 = off)
+CONF_DRYER_AUTO_OFF: Final = "dryer_auto_off"
+CONF_DRYER_HUMIDITY: Final = "dryer_humidity"  # target % humidity to stop a dryer (0 = off)
+CONF_DRYER_MAX_HOURS: Final = "dryer_max_hours"  # safety timeout in hours (0 = off)
+CONF_PAUSE_ALERT_MIN: Final = "pause_alert_min"  # alert if paused longer than minutes (0 = off)
+CONF_HOT_IDLE_TEMP: Final = "hot_idle_temp"  # alert if idle nozzle >= °C (0 = off)
 CONF_HIDE_HEADER: Final = "hide_header"  # "off" | "everyone" (the panel is for administrators only)
 # The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
@@ -113,6 +118,7 @@ CONF_SOURCES: Final = "sources"  # material sources turned on: ams, spoolman, fi
 EVENT_JOB_FINISHED: Final = f"{DOMAIN}_job_finished"
 EVENT_JOB_FAILED: Final = f"{DOMAIN}_job_failed"
 EVENT_UPKEEP_DUE: Final = f"{DOMAIN}_upkeep_due"
+EVENT_SAFETY_ALERT: Final = f"{DOMAIN}_safety_alert"
 
 SOURCES: Final = ("ams", "spoolman", "filament_manager", "spooltracker")
 
@@ -139,6 +145,11 @@ DEFAULTS: Final = {
     CONF_EXTRACTOR_FOLLOW: False,
     CONF_EXTRACTOR_DELAY: 5,
     CONF_AIR_QUALITY_THRESHOLD: 0,
+    CONF_DRYER_AUTO_OFF: False,
+    CONF_DRYER_HUMIDITY: 15,
+    CONF_DRYER_MAX_HOURS: 6,
+    CONF_PAUSE_ALERT_MIN: 0,
+    CONF_HOT_IDLE_TEMP: 0,
     CONF_HIDE_HEADER: "off",
     CONF_PHONE_HEADER: "normal",
     CONF_BADGE: True,

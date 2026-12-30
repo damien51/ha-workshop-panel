@@ -259,6 +259,8 @@ def match_roles(entries: Iterable[er.RegistryEntry]) -> dict[str, str]:
             and re.search(r"power|plug|outlet|socket", entry.entity_id)
         ):
             roles["switch"] = entry.entity_id
+        elif entry.domain == "fan" and "switch" not in roles:
+            roles["switch"] = entry.entity_id
     return roles
 
 
@@ -430,6 +432,14 @@ def cooled_down(hass: HomeAssistant, machine: Machine, limit: float) -> bool:
     ids += [eid for key, eid in machine.equipment.items() if key in ("left_nozzle_temp", "right_nozzle_temp")]
     temps = [_converted(hass.states.get(eid), TemperatureConverter, "°C") for eid in ids]
     return all(temp is not None and temp < limit for temp in temps)
+
+
+def max_nozzle_temp(hass: HomeAssistant, machine: Machine) -> float | None:
+    """Highest reported nozzle temperature in °C, or None when unavailable."""
+    ids = [machine.entities["nozzle"]] if "nozzle" in machine.entities else []
+    ids += [eid for key, eid in machine.equipment.items() if key in ("left_nozzle_temp", "right_nozzle_temp")]
+    temps = [t for eid in ids if (t := _converted(hass.states.get(eid), TemperatureConverter, "°C")) is not None]
+    return max(temps) if temps else None
 
 
 def rack_heads(hass: HomeAssistant, machine: Machine) -> list[dict[str, Any]]:
