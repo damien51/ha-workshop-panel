@@ -273,4 +273,12 @@ export default {
   backup_replace: "Substituir os dados existentes",
   backup_confirm: "Importar {jobs} trabalhos e {tasks} tarefas?",
   backup_imported: "Importados {jobs} trabalhos e {tasks} tarefas",
+  safety_section: "Segurança",
+  budget_label: "Orçamento mensal",
+  alerts_more: "+{n} mais alertas",
+  alerts_more_one: "+{n} mais alerta",
+  alerts_less: "Mostrar menos",
+  reset_filters: "Repor",
+  n_jobs: "{n} trabalhos",
+  n_jobs_one: "{n} trabalho",
 };

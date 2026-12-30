@@ -273,4 +273,12 @@ export default {
   backup_replace: "Замени съществуващите данни",
   backup_confirm: "Да се импортират ли {jobs} задания и {tasks} задачи?",
   backup_imported: "Импортирани са {jobs} задания и {tasks} задачи",
+  safety_section: "Безопасност",
+  budget_label: "Месечен бюджет",
+  alerts_more: "+{n} още известия",
+  alerts_more_one: "+{n} още известие",
+  alerts_less: "Покажи по-малко",
+  reset_filters: "Нулирай",
+  n_jobs: "{n} задания",
+  n_jobs_one: "{n} задание",
 };

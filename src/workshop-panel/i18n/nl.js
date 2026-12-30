@@ -273,4 +273,12 @@ export default {
   backup_replace: "Bestaande gegevens vervangen",
   backup_confirm: "{jobs} opdrachten en {tasks} taken importeren?",
   backup_imported: "{jobs} opdrachten en {tasks} taken geïmporteerd",
+  safety_section: "Veiligheid",
+  budget_label: "Maandbudget",
+  alerts_more: "+{n} extra meldingen",
+  alerts_more_one: "+{n} extra melding",
+  alerts_less: "Minder tonen",
+  reset_filters: "Herstellen",
+  n_jobs: "{n} opdrachten",
+  n_jobs_one: "{n} opdracht",
 };

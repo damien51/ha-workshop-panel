@@ -273,4 +273,12 @@ export default {
   backup_replace: "Ersätt befintliga data",
   backup_confirm: "Importera {jobs} jobb och {tasks} uppgifter?",
   backup_imported: "Importerade {jobs} jobb och {tasks} uppgifter",
+  safety_section: "Säkerhet",
+  budget_label: "Månadsbudget",
+  alerts_more: "+{n} fler varningar",
+  alerts_more_one: "+{n} varning till",
+  alerts_less: "Visa färre",
+  reset_filters: "Återställ",
+  n_jobs: "{n} jobb",
+  n_jobs_one: "{n} jobb",
 };

@@ -273,4 +273,12 @@ export default {
   backup_replace: "Vorhandene Daten ersetzen",
   backup_confirm: "{jobs} Aufträge und {tasks} Aufgaben importieren?",
   backup_imported: "{jobs} Aufträge und {tasks} Aufgaben importiert",
+  safety_section: "Sicherheit",
+  budget_label: "Monatsbudget",
+  alerts_more: "+{n} weitere Warnungen",
+  alerts_more_one: "+{n} weitere Warnung",
+  alerts_less: "Weniger anzeigen",
+  reset_filters: "Zurücksetzen",
+  n_jobs: "{n} Aufträge",
+  n_jobs_one: "{n} Auftrag",
 };

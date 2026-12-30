@@ -273,4 +273,12 @@ export default {
   backup_replace: "Erstat eksisterende data",
   backup_confirm: "Importér {jobs} job og {tasks} opgaver?",
   backup_imported: "Importerede {jobs} job og {tasks} opgaver",
+  safety_section: "Sikkerhed",
+  budget_label: "Månedsbudget",
+  alerts_more: "+{n} flere advarsler",
+  alerts_more_one: "+{n} mere advarsel",
+  alerts_less: "Vis færre",
+  reset_filters: "Nulstil",
+  n_jobs: "{n} job",
+  n_jobs_one: "{n} job",
 };

@@ -273,4 +273,12 @@ export default {
   backup_replace: "Zastąp istniejące dane",
   backup_confirm: "Zaimportować {jobs} zadań i {tasks} czynności?",
   backup_imported: "Zaimportowano {jobs} zadań i {tasks} czynności",
+  safety_section: "Bezpieczeństwo",
+  budget_label: "Budżet miesięczny",
+  alerts_more: "+{n} więcej alertów",
+  alerts_more_one: "+{n} więcej alert",
+  alerts_less: "Pokaż mniej",
+  reset_filters: "Resetuj",
+  n_jobs: "{n} zadań",
+  n_jobs_one: "{n} zadanie",
 };

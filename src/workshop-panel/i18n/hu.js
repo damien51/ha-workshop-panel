@@ -273,4 +273,12 @@ export default {
   backup_replace: "Meglévő adatok cseréje",
   backup_confirm: "Importáljon {jobs} munkát és {tasks} feladatot?",
   backup_imported: "{jobs} munka és {tasks} feladat importálva",
+  safety_section: "Biztonság",
+  budget_label: "Havi keret",
+  alerts_more: "+{n} további riasztás",
+  alerts_more_one: "+{n} további riasztás",
+  alerts_less: "Kevesebb",
+  reset_filters: "Alaphelyzet",
+  n_jobs: "{n} munka",
+  n_jobs_one: "{n} munka",
 };

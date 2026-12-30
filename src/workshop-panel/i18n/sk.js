@@ -273,4 +273,12 @@ export default {
   backup_replace: "Nahradiť existujúce údaje",
   backup_confirm: "Importovať {jobs} úloh a {tasks} položiek údržby?",
   backup_imported: "Importovaných {jobs} úloh a {tasks} položiek údržby",
+  safety_section: "Bezpečnosť",
+  budget_label: "Mesačný rozpočet",
+  alerts_more: "+{n} ďalších upozornení",
+  alerts_more_one: "+{n} ďalšie upozornenie",
+  alerts_less: "Zobraziť menej",
+  reset_filters: "Obnoviť",
+  n_jobs: "{n} úloh",
+  n_jobs_one: "{n} úloha",
 };

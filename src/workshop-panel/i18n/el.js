@@ -273,4 +273,12 @@ export default {
   backup_replace: "Αντικατάσταση των υπαρχόντων",
   backup_confirm: "Εισαγωγή {jobs} εργασιών και {tasks} ενεργειών;",
   backup_imported: "Εισήχθησαν {jobs} εργασίες και {tasks} ενέργειες",
+  safety_section: "Ασφάλεια",
+  budget_label: "Μηνιαίος προϋπολογισμός",
+  alerts_more: "+{n} ακόμη ειδοποιήσεις",
+  alerts_more_one: "+{n} ακόμη ειδοποίηση",
+  alerts_less: "Εμφάνιση λιγότερων",
+  reset_filters: "Επαναφορά",
+  n_jobs: "{n} εργασίες",
+  n_jobs_one: "{n} εργασία",
 };

@@ -68,7 +68,7 @@ export class WorkshopPanel extends HTMLElement {
     this._error = null;
     this._tab = new URLSearchParams(location.search).get("tab") || "workshop";
     if (!WS_TABS.some((t) => t.id === this._tab)) this._tab = "workshop";
-    this._ui = { kind: "all", selected: null, source: "all", material: "", color: "", search: "", period: "today", upkeepMachine: "all", jobMachine: "all", jobResult: "all", jobSearch: "", editJob: null, editTask: null, addJob: false, curveMachine: "all" };
+    this._ui = { kind: "all", selected: null, source: "all", material: "", color: "", search: "", period: "today", upkeepMachine: "all", upkeepState: "all", alertsExpanded: false, jobMachine: "all", jobResult: "all", jobSearch: "", editJob: null, editTask: null, addJob: false, curveMachine: "all" };
     this._folded = false;
     this._confirm = null;
     this.shadowRoot.addEventListener("click", (e) => this._onClick(e));
@@ -387,11 +387,21 @@ export class WorkshopPanel extends HTMLElement {
   _onChange(e) {
     const el = e.target.closest("[data-change]");
     if (el) this[`_change_${el.dataset.change}`]?.call(this, el, e);
+    this._syncDirty(e.target);
   }
 
   _onInput(e) {
     const el = e.target.closest("[data-input]");
     if (el) this[`_input_${el.dataset.input}`]?.call(this, el, e);
+    this._syncDirty(e.target);
+  }
+
+  _syncDirty(target) {
+    if (this._tab !== "settings") return;
+    const form = target?.closest?.("form");
+    const btn = form?.closest?.("section")?.querySelector?.('[data-action="save_settings"]');
+    if (!btn) return;
+    btn.classList.toggle("dirty", [...form.querySelectorAll("input, select, textarea")].some(wsEdited));
   }
 
   _do_alerts() {

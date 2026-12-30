@@ -122,18 +122,20 @@ export class WorkshopUpkeep {
     const machines = this._machines();
     const ids = new Set(machines.map((m) => m.id));
     const sel = this._ui.upkeepMachine;
-    const shown = tasks.filter((t) => ids.has(t.machine) && (sel === "all" || t.machine === sel));
-    const count = (state) => shown.filter((t) => t.state === state).length;
-    const kpi = (label, n, tone) => `<div class="kpi"><span class="kicon ${tone}">${wsNum(n, this._locale)}</span><span class="lbl">${label}</span></div>`;
+    const selState = this._ui.upkeepState || "all";
+    const byMachine = tasks.filter((t) => ids.has(t.machine) && (sel === "all" || t.machine === sel));
+    const count = (state) => byMachine.filter((t) => t.state === state).length;
+    const shown = selState === "all" ? byMachine : byMachine.filter((t) => t.state === selState);
+    const kpi = (state, label, n, tone) => `<button type="button" class="kpi${selState === state ? " on" : ""}" data-action="upkeep_state" data-state="${state}" aria-pressed="${selState === state}"><span class="kicon ${tone}">${wsNum(n, this._locale)}</span><span class="lbl">${label}</span></button>`;
     const filter = ["all", ...machines.map((m) => m.id)]
-      .map((id) => `<button class="fpill${sel === id ? " on" : ""}" data-action="upkeep_machine" data-machine="${id}">${id === "all" ? this._t("all") : wsEsc(machines.find((m) => m.id === id)?.name)}</button>`)
+      .map((id) => `<button type="button" class="fpill${sel === id ? " on" : ""}" data-action="upkeep_machine" data-machine="${id}">${id === "all" ? this._t("all") : wsEsc(machines.find((m) => m.id === id)?.name)}</button>`)
       .join("");
-    const racks = machines.filter((m) => sel === "all" || sel === m.id).map((m) => this._rackUpkeep(m, shown)).join("");
+    const racks = machines.filter((m) => sel === "all" || sel === m.id).map((m) => this._rackUpkeep(m, byMachine)).join("");
     const rows = shown
       .filter((t) => !t.head || t.slot == null)
       .map((t) => this._taskRow(t, t.machine_name))
       .join("");
-    const recent = shown
+    const recent = byMachine
       .filter((t) => t.log?.length)
       .map((t) => ({ t, at: t.done_at }))
       .sort((a, b) => b.at.localeCompare(a.at))
@@ -142,7 +144,13 @@ export class WorkshopUpkeep {
       .join("");
     const options = machines.map((m) => `<option value="${m.id}" ${sel === m.id ? "selected" : ""}>${wsEsc(m.name)}</option>`).join("");
     const form = `<section class="card"><h2>${this._t("add_task")}</h2><form class="form task-add-form" data-form="task"><label><span class="lbl small">${this._t("col_machine")}</span><select name="machine">${options}</select></label><label class="grow2"><span class="lbl small">${this._t("task_name")}</span><input name="name" required></label><label><span class="lbl small">${this._t("every_hours")}</span><input name="every_hours" type="number" min="0" step="any"></label><label><span class="lbl small">${this._t("every_jobs")}</span><input name="every_jobs" type="number" min="0" step="1"></label><label><span class="lbl small">${this._t("every_days")}</span><input name="every_days" type="number" min="0" step="1"></label><button class="btn primary" data-action="task_add" type="button">${this._t("add")}</button></form></section>`;
-    return `<section class="card kpis">${kpi(this._t("upkeep_overdue"), count("overdue"), "bad")}${kpi(this._t("upkeep_soon"), count("soon"), "warn")}${kpi(this._t("upkeep_ok"), count("ok"), "ok")}</section>${machines.length > 1 ? `<div class="row wrap">${filter}</div>` : ""}${racks}<section class="card" data-key="todo"><h2>${this._t("todo")}</h2>${rows || `<p class="lbl">${this._t("no_tasks")}</p>`}</section>${recent ? `<section class="card" data-key="recent"><h2>${this._t("recently_done")}</h2>${recent}</section>` : ""}${form}`;
+    return `<section class="card kpis">${kpi("overdue", this._t("upkeep_overdue"), count("overdue"), "bad")}${kpi("soon", this._t("upkeep_soon"), count("soon"), "warn")}${kpi("ok", this._t("upkeep_ok"), count("ok"), "ok")}</section>${machines.length > 1 ? `<div class="row wrap">${filter}</div>` : ""}${racks}<section class="card" data-key="todo"><h2>${this._t("todo")}</h2>${rows || `<p class="lbl">${this._t("no_tasks")}</p>`}</section>${recent ? `<section class="card" data-key="recent"><h2>${this._t("recently_done")}</h2>${recent}</section>` : ""}${form}`;
+  }
+
+  _do_upkeep_state(el) {
+    const { state } = el.dataset;
+    this._ui.upkeepState = this._ui.upkeepState === state ? "all" : state;
+    this._render();
   }
 
   _do_upkeep_machine(el) {

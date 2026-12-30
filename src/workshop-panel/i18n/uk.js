@@ -273,4 +273,12 @@ export default {
   backup_replace: "Замінити наявні дані",
   backup_confirm: "Імпортувати {jobs} робіт і {tasks} завдань?",
   backup_imported: "Імпортовано {jobs} робіт і {tasks} завдань",
+  safety_section: "Безпека",
+  budget_label: "Місячний бюджет",
+  alerts_more: "+{n} ще сповіщень",
+  alerts_more_one: "+{n} ще сповіщення",
+  alerts_less: "Згорнути",
+  reset_filters: "Скинути",
+  n_jobs: "{n} робіт",
+  n_jobs_one: "{n} робота",
 };

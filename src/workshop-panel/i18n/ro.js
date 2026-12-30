@@ -273,4 +273,12 @@ export default {
   backup_replace: "Înlocuiește datele existente",
   backup_confirm: "Importați {jobs} lucrări și {tasks} sarcini?",
   backup_imported: "Au fost importate {jobs} lucrări și {tasks} sarcini",
+  safety_section: "Siguranță",
+  budget_label: "Buget lunar",
+  alerts_more: "+{n} alerte suplimentare",
+  alerts_more_one: "+{n} alertă suplimentară",
+  alerts_less: "Afișează mai puține",
+  reset_filters: "Resetează",
+  n_jobs: "{n} lucrări",
+  n_jobs_one: "{n} lucrare",
 };

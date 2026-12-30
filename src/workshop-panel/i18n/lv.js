@@ -273,4 +273,12 @@ export default {
   backup_replace: "Aizstāt esošos datus",
   backup_confirm: "Importēt {jobs} darbus un {tasks} uzdevumus?",
   backup_imported: "Importēti {jobs} darbi un {tasks} uzdevumi",
+  safety_section: "Drošība",
+  budget_label: "Mēneša budžets",
+  alerts_more: "+{n} citi brīdinājumi",
+  alerts_more_one: "+{n} cits brīdinājums",
+  alerts_less: "Rādīt mazāk",
+  reset_filters: "Atiestatīt",
+  n_jobs: "{n} darbi",
+  n_jobs_one: "{n} darbs",
 };

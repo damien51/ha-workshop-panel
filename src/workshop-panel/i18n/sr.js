@@ -273,4 +273,12 @@ export default {
   backup_replace: "Замени постојеће податке",
   backup_confirm: "Увести {jobs} послова и {tasks} задатака?",
   backup_imported: "Увезено {jobs} послова и {tasks} задатака",
+  safety_section: "Безбедност",
+  budget_label: "Месечни буџет",
+  alerts_more: "+{n} још упозорења",
+  alerts_more_one: "+{n} још упозорење",
+  alerts_less: "Прикажи мање",
+  reset_filters: "Ресетуј",
+  n_jobs: "{n} послова",
+  n_jobs_one: "{n} посао",
 };

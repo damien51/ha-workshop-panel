@@ -273,4 +273,12 @@ export default {
   backup_replace: "Replace existing data",
   backup_confirm: "Import {jobs} jobs and {tasks} tasks?",
   backup_imported: "Imported {jobs} jobs and {tasks} tasks",
+  safety_section: "Safety",
+  budget_label: "Monthly budget",
+  alerts_more: "+{n} more alerts",
+  alerts_more_one: "+{n} more alert",
+  alerts_less: "Show fewer",
+  reset_filters: "Reset",
+  n_jobs: "{n} jobs",
+  n_jobs_one: "{n} job",
 };

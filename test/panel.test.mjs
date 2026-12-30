@@ -655,12 +655,12 @@ test("history filters, cost breakdown, job deletion confirmation and csv escapin
     { ...base, id: "j2", machine: "m3", name: "Bracket", result: "failed", material_unit: "ml", material_g: 50 },
   ];
   const full = el._historyResults().join("");
-  assert.match(full, /Material €1\.50 · Energy €0\.40 · Wear €0\.60/);
+  assert.match(full, /seg-mat" aria-hidden="true"><\/i>Material €1\.50[\s\S]*seg-nrg" aria-hidden="true"><\/i>Energy €0\.40[\s\S]*seg-wear" aria-hidden="true"><\/i>Wear €0\.60/);
   assert.doesNotMatch(full, /Other/);
   assert.match(full, /First layer ok/);
   // Jobs older than the breakdown: apart when there are others, no empty bar when there is nothing else.
   el._view.stats.today = { ...el._view.stats.today, cost: 4, cost_other: 1.5 };
-  assert.match(el._historyResults().join(""), /Wear €0\.60 · Other €1\.50/);
+  assert.match(el._historyResults().join(""), /Wear €0\.60[\s\S]*seg-other" aria-hidden="true"><\/i>Other €1\.50/);
   el._view.stats.today = { ...el._view.stats.today, cost_material: 0, cost_energy: 0, cost_wear: 0, cost_other: 4 };
   assert.doesNotMatch(el._historyResults().join(""), /cost-bar/);
   el._ui.jobResult = "failed";
@@ -911,4 +911,68 @@ test("new integrations resolve their labels and extractor drawing", () => {
     assert.equal(el._integration({ manual: false, integration: domain }), label, domain);
   }
   assert.equal(drawingKey({ kind: "extractor", integration: "ac_infinity", model: "CLOUDLINE T6" }), "cloudline");
+});
+
+test("ui/ux polish: alert collapse, clickable upkeep kpis, low-stock cues and clean labels", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._view.alerts = [
+    { kind: "machine", machine: "m1", name: "P1S", state: "error", text: "A" },
+    { kind: "machine", machine: "m2", name: "L1", state: "error", text: "B" },
+    { kind: "machine", machine: "m3", name: "R1", state: "error", text: "C" },
+    { kind: "task", machine: "m1", name: "P1S", key: "lubricate_rails" },
+  ];
+  const collapsed = el._alerts();
+  assert.equal((collapsed.match(/class="alert-row /g) || []).length, 3);
+  assert.match(collapsed, /data-action="alerts_toggle" aria-expanded="false">\+1 more alert</);
+  el._do_alerts_toggle();
+  const expanded = el._alerts();
+  assert.equal((expanded.match(/class="alert-row /g) || []).length, 4);
+  assert.match(expanded, /aria-expanded="true">Show fewer</);
+
+  const dup = el._compactRow({ ...el._view.machines[0], name: "K1 Max", model: "K1 Max" });
+  assert.equal((dup.match(/K1 Max/g) || []).length, 1);
+
+  const fullCard = el._fullCard(el._view.machines[0]);
+  assert.ok(fullCard.indexOf('class="tiles"') < fullCard.indexOf("card-actions"));
+
+  el._view.auto_status = [
+    { kind: "auto_off", machine: "m1", name: "P1S", minutes: 6, cooling: false },
+    { kind: "extractor", minutes: 3 },
+    { kind: "dryer", machine: "m4", name: "Dryer", minutes: 120, humidity: 15 },
+  ];
+  assert.equal((el._autoStrip().match(/<svg /g) || []).length, 3);
+
+  el._ui.period = "month";
+  el._view.options.monthly_budget = 20;
+  el._view.stats.month = { ...el._view.stats.month, cost: 10 };
+  el._view.jobs = [
+    { ...el._view.jobs[0], id: "j1", machine: "m1", end: "2026-12-19T10:00:00+00:00" },
+    { ...el._view.jobs[0], id: "j2", machine: "m2", end: "2026-12-19T11:00:00+00:00" },
+  ];
+  const hist = el._historyResults().join("");
+  assert.match(hist, />Monthly budget</);
+  assert.doesNotMatch(hist, /0 = off/);
+  assert.match(hist, /1 job · /);
+
+  el._view.tasks = [
+    { ...el._view.tasks[0], id: "t1", state: "overdue" },
+    { ...el._view.tasks[0], id: "t2", state: "ok" },
+  ];
+  const upkeepAll = el._upkeepTab();
+  assert.match(upkeepAll, /data-action="upkeep_state" data-state="overdue"/);
+  assert.equal((upkeepAll.match(/class="task"/g) || []).length, 2);
+  el._do_upkeep_state({ dataset: { state: "overdue" } });
+  assert.equal((el._upkeepTab().match(/class="task"/g) || []).length, 1);
+
+  assert.match(el._materialsTab(), /data-low="1"/);
+  el._ui.search = "PETG";
+  assert.match(el._materialsTab(), /data-action="materials_reset">Reset</);
+  el._do_materials_reset();
+  assert.equal(el._ui.search, "");
+
+  const settings = el._settingsTab();
+  assert.match(settings, /<h3 class="subhead">Safety<\/h3>/);
+  assert.match(settings, /class="row wrap end"><button type="button" class="btn small" data-action="backup_export"/);
 });

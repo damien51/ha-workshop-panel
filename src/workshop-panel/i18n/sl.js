@@ -273,4 +273,12 @@ export default {
   backup_replace: "Zamenjaj obstoječe podatke",
   backup_confirm: "Uvozim {jobs} opravil in {tasks} nalog?",
   backup_imported: "Uvoženih {jobs} opravil in {tasks} nalog",
+  safety_section: "Varnost",
+  budget_label: "Mesečni proračun",
+  alerts_more: "+{n} dodatnih opozoril",
+  alerts_more_one: "+{n} dodatno opozorilo",
+  alerts_less: "Prikaži manj",
+  reset_filters: "Ponastavi",
+  n_jobs: "{n} opravil",
+  n_jobs_one: "{n} opravilo",
 };

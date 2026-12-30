@@ -47,9 +47,21 @@ export class WorkshopHistory {
     const costTotal = detailed + other || 1;
     const segPct = (n) => Math.max(0, Math.min(100, (n / costTotal) * 100)).toFixed(1);
     const failedCost = s.failed_cost > 0 ? `<span class="failed-cost">${this._t("failed_cost", { cost: this._money(s.failed_cost) })}</span>` : "";
-    const legend = hasBreakdown
-      ? `${this._t("cost_breakdown", { material: this._money(s.cost_material), energy: this._money(s.cost_energy), wear: this._money(s.cost_wear) })}${other ? ` · ${this._t("cost_other", { other: this._money(other) })}` : ""}${failedCost ? ` · ${failedCost}` : ""}`
-      : failedCost;
+    const legendParts = [];
+    if (hasBreakdown) {
+      const rawParts = this._t("cost_breakdown", { material: this._money(s.cost_material), energy: this._money(s.cost_energy), wear: this._money(s.cost_wear) }).split(" · ");
+      const segCls = ["seg-mat", "seg-nrg", "seg-wear"];
+      if (rawParts.length === 3) {
+        rawParts.forEach((part, i) => {
+          legendParts.push(`<span class="ck"><i class="cd ${segCls[i]}" aria-hidden="true"></i>${part}</span>`);
+        });
+      } else {
+        legendParts.push(rawParts.join(" · "));
+      }
+      if (other) legendParts.push(`<span class="ck"><i class="cd seg-other" aria-hidden="true"></i>${this._t("cost_other", { other: this._money(other) })}</span>`);
+    }
+    if (failedCost) legendParts.push(failedCost);
+    const legend = legendParts.join('<span class="sep" aria-hidden="true">·</span>');
     const breakdown = hasBreakdown
       ? `<div class="cost-break"><div class="cost-bar" aria-hidden="true"><span class="seg-mat" style="width:${segPct(s.cost_material)}%"></span><span class="seg-nrg" style="width:${segPct(s.cost_energy)}%"></span><span class="seg-wear" style="width:${segPct(s.cost_wear)}%"></span>${other ? `<span class="seg-other" style="width:${segPct(other)}%"></span>` : ""}</div><p class="lbl small cost-legend">${legend}</p></div>`
       : failedCost
@@ -60,7 +72,7 @@ export class WorkshopHistory {
     if (period === "month" && budget > 0) {
       const pct = Math.round(((s.cost || 0) / budget) * 100);
       const tone = pct >= 100 ? "bad" : pct >= 80 ? "warn" : "ok";
-      budgetBox = `<div class="budget-box"><div class="row small"><span class="lbl grow">${this._t("monthly_budget")}</span><strong>${this._money(s.cost || 0)} / ${this._money(budget)} (${wsNum(pct, this._locale)} %)</strong></div><div class="bar"><div class="${tone}" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div></div>`;
+      budgetBox = `<div class="budget-box"><div class="row small"><span class="lbl grow">${this._t("budget_label")}</span><strong>${this._money(s.cost || 0)} / ${this._money(budget)} (${wsNum(pct, this._locale)} %)</strong></div><div class="bar"><div class="${tone}" style="width:${Math.min(100, Math.max(0, pct))}%"></div></div></div>`;
     }
     const names = Object.fromEntries((v.machines || []).map((m) => [m.id, m.name]));
     const jobs = v.jobs.filter((job) => Date.parse(job.end) >= from && Date.parse(job.end) <= to);
@@ -108,7 +120,7 @@ export class WorkshopHistory {
       const ended = g.ok + g.fail;
       const rate = ended ? `${wsNum(Math.round((100 * g.ok) / ended), this._locale)} %` : "—";
       const pct = maxCost > 0 ? (g.cost / maxCost) * 100 : (g.s / maxS) * 100;
-      const meta = [wsNum(g.jobs, this._locale), rate, wsDuration(g.s / 60, this._locale)].join(" · ");
+      const meta = [this._t("n_jobs", { n: wsNum(g.jobs, this._locale), count: g.jobs }), rate, wsDuration(g.s / 60, this._locale)].join(" · ");
       return `<button type="button" class="tile mb-card${this._ui.jobMachine === g.id ? " on" : ""}" data-action="machine_filter" data-machine="${wsEsc(g.id)}"><span class="mb-top"><span>${wsEsc(names[g.id] || g.id)}</span><strong>${this._money(g.cost)}</strong></span><span class="bar"><span style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></span></span><span class="lbl small">${meta}</span></button>`;
     }).join("");
     return `<section class="card"><h2>${this._t("by_machine")}</h2><div class="mb-grid">${cards}</div></section>`;
