@@ -315,8 +315,17 @@ def mark_done(task: dict[str, Any], data: dict[str, Any], now: datetime, head_ho
 # ── Statistics ──
 
 
-def period_stats(jobs: list[dict[str, Any]], since: datetime, resin_machines: set[str] | None = None) -> dict[str, Any]:
-    chosen = [j for j in jobs if (dt_util.parse_datetime(j.get("end") or "") or since) >= since]
+def period_stats(
+    jobs: list[dict[str, Any]],
+    since: datetime,
+    resin_machines: set[str] | None = None,
+    until: datetime | None = None,
+) -> dict[str, Any]:
+    chosen = [
+        j
+        for j in jobs
+        if (end := dt_util.parse_datetime(j.get("end") or "") or since) >= since and (until is None or end < until)
+    ]
     finished = len([j for j in chosen if j.get("result") == "finished"])
     failed = len([j for j in chosen if j.get("result") == "failed"])
     ended = finished + failed  # a job stopped by the user is neither a success nor a failure
@@ -327,6 +336,7 @@ def period_stats(jobs: list[dict[str, Any]], since: datetime, resin_machines: se
     # The jobs recorded without a breakdown (before 1.9.0, or a cost typed by hand) are told apart.
     parts = {key: sum(j.get(key) or 0 for j in chosen) for key in COST_PARTS}
     cost = sum(j.get("cost") or 0 for j in chosen)
+    failed_cost = sum(j.get("cost") or 0 for j in chosen if j.get("result") == "failed")
     return {
         "jobs": len(chosen),
         "finished": finished,
@@ -337,6 +347,7 @@ def period_stats(jobs: list[dict[str, Any]], since: datetime, resin_machines: se
         "material_ml": round(sum(j.get("material_g") or 0 for j in chosen if is_resin(j)), 1),
         "energy_kwh": round(sum(j.get("energy_kwh") or 0 for j in chosen), 3),
         "cost": round(cost, 2),
+        "failed_cost": round(failed_cost, 2),
         **{key: round(value, 2) for key, value in parts.items()},
         "cost_other": round(max(0.0, cost - sum(parts.values())), 2),
     }
@@ -348,6 +359,10 @@ def start_of_day(now: datetime) -> datetime:
 
 def start_of_month(now: datetime) -> datetime:
     return start_of_day(now).replace(day=1)
+
+
+def previous_month_start(now: datetime) -> datetime:
+    return (start_of_month(now) - timedelta(days=1)).replace(day=1)
 
 
 def last_days(now: datetime, days: int) -> datetime:

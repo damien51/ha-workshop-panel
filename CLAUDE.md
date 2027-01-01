@@ -33,6 +33,7 @@ pytest test/browser   # Chromium and WebKit; needs playwright and pillow
 workflow (`gh workflow run release.yml`), when the maintainer asks for it. It publishes the version of `main` if it
 has no tag yet. The notes
 gather the CHANGELOG sections of every version since the previous tag.
+`release-notes.sh` opens them with a call for support (Buy Me a Coffee, a star): never write these in the CHANGELOG.
 **Never create a tag by hand.**
 
 The `Version consistency` check (validate.yml) requires the **same version in every place**,
@@ -56,6 +57,7 @@ carries the new version, updated together in one commit:
 ## README layout
 - Header order: H1, then the badge row, then the repo's **own logo** centered under the badges —
   `<p align="center"><img src=".../custom_components/workshop/brand/icon.png" width="120"></p>`.
+- Keep the call for support under the logo (the Buy Me a Coffee button and a star, short): the Marketplace hides the badge row.
 - **Brand logos**: right after the own logo, a centered `<p align="center">` row of the
   vendor logo(s) this integration targets
   (`images/*.png|svg`), each linking to the brand site where relevant.
@@ -67,7 +69,7 @@ carries the new version, updated together in one commit:
 
 ## Supported integrations
 The panel builds on other Home Assistant integrations (Bambu Lab, OctoPrint, Moonraker, PrusaLink, Creality, Snapmaker,
-Elegoo, Anycubic, Dremel, xTool, Spoolman, Filament Manager, SpoolTracker): keep the `## Supported integrations` section (title
+Elegoo, Anycubic, FlashForge, UltiMaker, Prusa Connect, Dremel, xTool, AC Infinity, Spoolman, Filament Manager, SpoolTracker): keep the `## Supported integrations` section (title
 verbatim) with a link to each. A newly supported integration goes in `KNOWN_INTEGRATIONS` (const.py), the README table
 and the « no machine » text of the panel.
 
@@ -82,12 +84,14 @@ and the « no machine » text of the panel.
   are drawn for this panel), header (the frame), header-scenes (one scene per tab, from the view), header-parts (their shapes), styles, panel, cards, one module per tab, register. Each tab is a class whose methods
   `register.js` copies onto `WorkshopPanel.prototype`. Top-level names are unique across modules (one scope once assembled).
 - The sidebar badge `custom_components/workshop/frontend/workshop-badge.js` stays hand-written.
-- Translations: one file per language in `src/workshop-panel/i18n/<lang>.js`, gathered by `i18n/strings.js`; the panel keeps
-  every language (`split-frontend.mjs` leaves `*-panel.js` whole).
+- Translations: one file per language in `src/workshop-panel/i18n/<lang>.js`, gathered by `i18n/strings.js`; the
+  release splits them (`split-frontend.mjs`, see below).
 - Charter: calm tiles (10 px), state colours, outlined buttons (never filled), 90 px illustrated top bar folding into a
   compact bar with icon pills on scroll, transparent page background, light and dark; check WebKit.
 - The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
   installed release by hand means removing its `.gz` too.
+- The release minifies the frontend with `scripts/minify.mjs` (esbuild) before the zip; sources, tests and screenshots keep the readable files.
+- **Only English is in the panel once released**, each other language is its own file (`scripts/split-frontend.mjs`). The panel is defined at once, never after its language file (Home Assistant would lose its values), and draws itself again in `languageLoaded()`: a text kept from an earlier drawing must be made again there.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.

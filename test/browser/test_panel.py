@@ -157,3 +157,24 @@ def test_the_upkeep_bars_line_up_in_every_language(page: Page) -> None:
         assert len(set(page.evaluate(bars))) == 1, language
         pills = "[...panel.shadowRoot.querySelectorAll('.task > .pill')]"
         assert not page.evaluate(f"{pills}.some((pill) => pill.scrollWidth > pill.clientWidth)"), language
+
+
+def test_importing_a_backup_leaves_the_settings_as_they_are(page: Page) -> None:
+    """The question comes over the page: what is typed in another box, and the scroll, stay."""
+    # As in Home Assistant: the panel scrolls, not the page.
+    page.evaluate("panel.style.cssText += '; height: 812px !important; overflow-y: auto !important'")
+    _open(page, "settings")
+    page.locator('[name="wear_price"]').fill("0.75")
+    page.locator('[data-action="backup_import"]').scroll_into_view_if_needed()
+    scroll = page.evaluate("panel.scrollTop")
+    assert scroll > 0
+    page.evaluate("panel.kept = panel.shadowRoot.querySelector('main')")
+    backup = {"name": "b.json", "mimeType": "application/json", "buffer": b'{"schema": 1, "jobs": [], "tasks": []}'}
+    for answer in ("cancel", "confirm"):
+        page.locator('[data-change="backup_file"]').set_input_files(backup)
+        page.locator(f'dialog [data-action="{answer}"]').click()
+        assert page.locator("dialog").count() == 0
+        assert page.locator('[name="wear_price"]').input_value() == "0.75"
+        assert page.evaluate("panel.kept === panel.shadowRoot.querySelector('main')")
+        assert abs(page.evaluate("panel.scrollTop") - scroll) <= 1
+    assert [msg["op"] for msg in _sent(page, "backup")] == ["import"]

@@ -1,11 +1,11 @@
 // ── Settings tab: the machines (shown, changed, added from their entities), sources, costs, notifications, display ──
 import { WS_KINDS, WS_ROLES_BY_KIND } from "./constants.js";
 import { DRAWING_KEYS, drawingSvg } from "./drawings.js";
-import { wsEdited, wsEsc } from "./format.js";
+import { wsDownload, wsEdited, wsEsc } from "./format.js";
 
 // Entities a role can take, by domain.
 const WS_ROLE_DOMAINS = {
-  switch: ["switch"],
+  switch: ["switch", "fan"],
   light: ["light"],
   camera: ["camera"],
   running: ["binary_sensor"],
@@ -34,16 +34,21 @@ export class WorkshopSettings {
     const size = ["normal", "tall"].map((h) => `<option value="${h}" ${(o.phone_header || "normal") === h ? "selected" : ""}>${this._t(`phone_${h}`)}</option>`).join("");
     const priceSensors = `<datalist id="ws-dl-price">${Object.keys(this._hass.states).filter((id) => id.startsWith("sensor.")).sort().map((id) => `<option value="${wsEsc(id)}">`).join("")}</datalist>`;
     const save = (form) => `<div class="row end"><button class="btn primary" type="button" data-action="save_settings" data-form="${form}">${this._t("save")}</button></div>`;
+    const backupMode = this._ui.backupMode || "merge";
+    const backupModes = ["merge", "replace"]
+      .map((mode) => `<option value="${mode}" ${backupMode === mode ? "selected" : ""}>${this._t(`backup_${mode}`)}</option>`)
+      .join("");
     return `${this._machineSettings()}
       <div class="cols">
         <div class="col">
           <section class="card"><h2>${this._t("sources_section")}</h2><form data-form="sources">${sources}${save("sources")}</form></section>
-          <section class="card"><h2>${this._t("automations_section")}</h2><form data-form="auto">${toggle("auto_off", this._t("auto_off"))}<div class="grid2">${field("auto_off_temp", this._t("auto_off_temp"), "number", "1")}${field("auto_off_delay", this._t("auto_off_delay"), "number", "1")}</div>${toggle("extractor_follow", this._t("extractor_follow"))}<div class="grid2">${field("extractor_delay", this._t("extractor_delay"), "number", "1")}<label><span class="lbl small">${this._t("air_quality_threshold")}</span><input name="air_quality_threshold" type="number" min="0" step="any" value="${wsEsc(o.air_quality_threshold ?? 0)}"></label></div>${save("auto")}</form></section>
+          <section class="card"><h2>${this._t("automations_section")}</h2><form data-form="auto">${toggle("auto_off", this._t("auto_off"))}<div class="grid2">${field("auto_off_temp", this._t("auto_off_temp"), "number", "1")}${field("auto_off_delay", this._t("auto_off_delay"), "number", "1")}</div>${toggle("extractor_follow", this._t("extractor_follow"))}<div class="grid2">${field("extractor_delay", this._t("extractor_delay"), "number", "1")}<label><span class="lbl small">${this._t("air_quality_threshold")}</span><input name="air_quality_threshold" type="number" min="0" step="any" value="${wsEsc(o.air_quality_threshold ?? 0)}"></label></div>${toggle("dryer_auto_off", this._t("dryer_auto_off"))}<div class="grid2"><label><span class="lbl small">${this._t("dryer_humidity")}</span><input name="dryer_humidity" type="number" min="0" max="100" step="1" value="${wsEsc(o.dryer_humidity ?? 15)}"></label><label><span class="lbl small">${this._t("dryer_max_hours")}</span><input name="dryer_max_hours" type="number" min="0" max="48" step="any" value="${wsEsc(o.dryer_max_hours ?? 6)}"></label></div><h3 class="subhead">${this._t("safety_section")}</h3><div class="grid2"><label><span class="lbl small">${this._t("pause_alert_min")}</span><input name="pause_alert_min" type="number" min="0" max="1440" step="1" value="${wsEsc(o.pause_alert_min ?? 0)}"></label><label><span class="lbl small">${this._t("hot_idle_temp")}</span><input name="hot_idle_temp" type="number" min="0" max="350" step="1" value="${wsEsc(o.hot_idle_temp ?? 0)}"></label></div>${save("auto")}</form></section>
           <section class="card"><h2>${this._t("display_section")}</h2><form data-form="display" class="stack"><label><span class="lbl small">${this._t("hide_header")}</span><select name="hide_header">${hide}</select></label><label><span class="lbl small">${this._t("phone_header")}</span><select name="phone_header">${size}</select></label>${toggle("badge", this._t("badge"))}${save("display")}</form></section>
         </div>
         <div class="col">
-          <section class="card"><h2>${this._t("costs_section")}</h2><form data-form="costs" class="grid2">${priceSensors}${field("electricity_price", this._t("electricity_price"))}${field("filament_price", this._t("filament_price"))}${field("resin_price", this._t("resin_price"))}${field("wear_price", this._t("wear_price"))}<label class="span2"><span class="lbl small">${this._t("electricity_price_entity")}</span><input name="electricity_price_entity" list="ws-dl-price" value="${wsEsc(o.electricity_price_entity || "")}" placeholder="sensor.…"></label></form><p class="lbl">${this._t("costs_help")}</p>${save("costs")}</section>
+          <section class="card"><h2>${this._t("costs_section")}</h2><form data-form="costs" class="grid2">${priceSensors}${field("electricity_price", this._t("electricity_price"))}${field("filament_price", this._t("filament_price"))}${field("resin_price", this._t("resin_price"))}${field("wear_price", this._t("wear_price"))}<label class="span2"><span class="lbl small">${this._t("monthly_budget")}</span><input name="monthly_budget" type="number" min="0" step="any" value="${wsEsc(o.monthly_budget ?? 0)}"></label><label class="span2"><span class="lbl small">${this._t("electricity_price_entity")}</span><input name="electricity_price_entity" list="ws-dl-price" value="${wsEsc(o.electricity_price_entity || "")}" placeholder="sensor.…"></label></form><p class="lbl">${this._t("costs_help")}</p>${save("costs")}</section>
           <section class="card"><h2>${this._t("notify_section")}</h2><form data-form="notify"><label><span class="lbl small">${this._t("notify_service")}</span><select name="notify">${notify}</select></label><span class="lbl small">${this._t("notify_service_help")}</span>${toggle("notify_end", this._t("notify_end"))}${toggle("notify_error", this._t("notify_error"))}${toggle("notify_low_stock", this._t("notify_low_stock"))}${toggle("notify_upkeep", this._t("notify_upkeep"))}${field("low_stock_grams", this._t("low_stock_grams"), "number", "1")}<div class="grid2"><label><span class="lbl small">${this._t("quiet_start")}</span><input type="time" name="quiet_start" value="${wsEsc(o.quiet_start || "")}"></label><label><span class="lbl small">${this._t("quiet_end")}</span><input type="time" name="quiet_end" value="${wsEsc(o.quiet_end || "")}"></label></div>${toggle("quiet_allow_errors", this._t("quiet_allow_errors"))}${save("notify")}</form></section>
+          <section class="card"><h2>${this._t("backup_section")}</h2><p class="lbl">${this._t("backup_help")}</p><div class="stack"><select name="backup_mode" aria-label="${wsEsc(this._t("backup_import"))}" data-change="backup_mode">${backupModes}</select><div class="row wrap end"><button type="button" class="btn small" data-action="backup_export">${this._t("backup_export")}</button><button type="button" class="btn small" data-action="backup_import">${this._t("backup_import")}</button><input type="file" accept="application/json,.json" data-change="backup_file" hidden></div></div></section>
         </div>
       </div>`;
   }
@@ -146,7 +151,7 @@ export class WorkshopSettings {
       const found = this._view.machines.find((m) => m.id === machine);
       if (!found) return;
       this._confirm = { text: `${[found.name, this._t("delete")].filter(Boolean).join(" · ")} ?`, action: "delete_machine", data: { machine } };
-      this._render();
+      this._drawDialog();
       return;
     }
     this._closeDialog();
@@ -178,6 +183,64 @@ export class WorkshopSettings {
       await this._ws({ type: "workshop/settings", settings: out });
       this._toast(this._t("saved"));
       this._render(); // the saved form is drawn again with its new values, so it no longer counts as edited
+    } catch (err) {
+      this._toast(err.message || String(err));
+    }
+  }
+
+  _change_backup_mode(el) {
+    this._ui.backupMode = el.value === "replace" ? "replace" : "merge";
+  }
+
+  async _do_backup_export() {
+    try {
+      const data = await this._ws({ type: "workshop/backup", op: "export" });
+      wsDownload(
+        JSON.stringify(data, null, 2),
+        `workshop-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        "application/json;charset=utf-8;",
+      );
+    } catch (err) {
+      this._toast(err.message || String(err));
+    }
+  }
+
+  _do_backup_import(el) {
+    el.closest("section")?.querySelector('input[type="file"]')?.click();
+  }
+
+  async _change_backup_file(el) {
+    const file = el.files?.[0];
+    el.value = "";
+    if (!file) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch {
+      this._toast(this._t("state_error"));
+      return;
+    }
+    if (!parsed || typeof parsed !== "object" || parsed.schema !== 1 || !Array.isArray(parsed.jobs) || !Array.isArray(parsed.tasks)) {
+      this._toast(this._t("state_error"));
+      return;
+    }
+    this._pendingBackup = parsed;
+    this._confirm = {
+      text: this._t("backup_confirm", { jobs: parsed.jobs.length, tasks: parsed.tasks.length }),
+      action: "backup_apply",
+      data: { mode: this._ui.backupMode || "merge" },
+    };
+    this._drawDialog();
+  }
+
+  async _do_backup_apply(el) {
+    const { confirmed, mode } = el.dataset;
+    const backup = this._pendingBackup;
+    if (!confirmed || !backup) return;
+    this._closeDialog();
+    try {
+      const res = await this._ws({ type: "workshop/backup", op: "import", mode: mode === "replace" ? "replace" : "merge", backup });
+      this._toast(this._t("backup_imported", { jobs: res?.jobs ?? 0, tasks: res?.tasks ?? 0 }));
     } catch (err) {
       this._toast(err.message || String(err));
     }

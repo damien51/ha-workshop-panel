@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Final
 
 DOMAIN: Final = "workshop"
-VERSION: Final = "1.9.0"
+VERSION: Final = "1.10.0"
 PANEL_URL: Final = "workshop"
 PANEL_ICON: Final = "mdi:hammer-wrench"
 STORAGE_VERSION: Final = 1
@@ -68,13 +68,18 @@ KNOWN_INTEGRATIONS: Final = {
     "octoprint": (KIND_PRINTER, "OctoPrint"),
     "moonraker": (KIND_PRINTER, "Klipper"),
     "prusalink": (KIND_PRINTER, "Prusa"),
+    "prusa_connect": (KIND_PRINTER, "Prusa"),
     "ha_creality_ws": (KIND_PRINTER, "Creality"),
     "creality_control": (KIND_PRINTER, "Creality"),
     "snapmaker": (KIND_PRINTER, "Snapmaker"),
     "elegoo_printer": (KIND_PRINTER, "Elegoo"),
     "anycubic_cloud": (KIND_PRINTER, "Anycubic"),
     "dremel_3d_printer": (KIND_PRINTER, "Dremel"),
+    "flashforge": (KIND_PRINTER, "FlashForge"),
+    "flashforge_adventurer_5": (KIND_PRINTER, "FlashForge"),
+    "ultimaker": (KIND_PRINTER, "UltiMaker"),
     "xtool": (KIND_LASER, "xTool"),
+    "ac_infinity": (KIND_EXTRACTOR, "AC Infinity"),
 }
 RESIN_MODELS: Final = ("saturn", "mars", "jupiter", "photon", "halot", "sonic", "form ")
 
@@ -86,6 +91,7 @@ CONF_ELECTRICITY_PRICE_ENTITY: Final = "electricity_price_entity"  # optional se
 CONF_FILAMENT_PRICE: Final = "filament_price"  # per kg
 CONF_RESIN_PRICE: Final = "resin_price"  # per litre
 CONF_WEAR_PRICE: Final = "wear_price"  # per machine hour
+CONF_MONTHLY_BUDGET: Final = "monthly_budget"  # optional monthly cost alert threshold (0 = off)
 CONF_CURRENCY_DECIMALS: Final = "currency_decimals"
 CONF_NOTIFY: Final = "notify"  # notify service ("notify.mobile_app_x"), empty: none
 CONF_NOTIFY_END: Final = "notify_end"
@@ -102,6 +108,11 @@ CONF_AUTO_OFF_DELAY: Final = "auto_off_delay"  # minutes
 CONF_EXTRACTOR_FOLLOW: Final = "extractor_follow"  # run the extractors while a laser or an enclosed print runs
 CONF_EXTRACTOR_DELAY: Final = "extractor_delay"  # minutes after the end
 CONF_AIR_QUALITY_THRESHOLD: Final = "air_quality_threshold"  # run extractors when sensor >= threshold (0 = off)
+CONF_DRYER_AUTO_OFF: Final = "dryer_auto_off"
+CONF_DRYER_HUMIDITY: Final = "dryer_humidity"  # target % humidity to stop a dryer (0 = off)
+CONF_DRYER_MAX_HOURS: Final = "dryer_max_hours"  # safety timeout in hours (0 = off)
+CONF_PAUSE_ALERT_MIN: Final = "pause_alert_min"  # alert if paused longer than minutes (0 = off)
+CONF_HOT_IDLE_TEMP: Final = "hot_idle_temp"  # alert if idle nozzle >= °C (0 = off)
 CONF_HIDE_HEADER: Final = "hide_header"  # "off" | "everyone" (the panel is for administrators only)
 # The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER: Final = "phone_header"
@@ -113,6 +124,8 @@ CONF_SOURCES: Final = "sources"  # material sources turned on: ams, spoolman, fi
 EVENT_JOB_FINISHED: Final = f"{DOMAIN}_job_finished"
 EVENT_JOB_FAILED: Final = f"{DOMAIN}_job_failed"
 EVENT_UPKEEP_DUE: Final = f"{DOMAIN}_upkeep_due"
+EVENT_SAFETY_ALERT: Final = f"{DOMAIN}_safety_alert"
+EVENT_BUDGET_EXCEEDED: Final = f"{DOMAIN}_budget_exceeded"
 
 SOURCES: Final = ("ams", "spoolman", "filament_manager", "spooltracker")
 
@@ -123,6 +136,7 @@ DEFAULTS: Final = {
     CONF_FILAMENT_PRICE: 20.0,
     CONF_RESIN_PRICE: 30.0,
     CONF_WEAR_PRICE: 0.30,
+    CONF_MONTHLY_BUDGET: 0.0,
     CONF_CURRENCY_DECIMALS: 2,
     CONF_NOTIFY: "",
     CONF_NOTIFY_END: True,
@@ -139,6 +153,11 @@ DEFAULTS: Final = {
     CONF_EXTRACTOR_FOLLOW: False,
     CONF_EXTRACTOR_DELAY: 5,
     CONF_AIR_QUALITY_THRESHOLD: 0,
+    CONF_DRYER_AUTO_OFF: False,
+    CONF_DRYER_HUMIDITY: 15,
+    CONF_DRYER_MAX_HOURS: 6,
+    CONF_PAUSE_ALERT_MIN: 0,
+    CONF_HOT_IDLE_TEMP: 0,
     CONF_HIDE_HEADER: "off",
     CONF_PHONE_HEADER: "normal",
     CONF_BADGE: True,

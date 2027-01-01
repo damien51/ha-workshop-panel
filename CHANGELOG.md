@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.10.0 - 2026-12-30
+
+Contributed by @damien51 (#38).
+
+### Features
+- Dryers turned off by themselves at a target humidity or after a safety time; the plug of a dryer or an extractor can be a `fan` entity.
+- Alerts for a job paused too long and for a nozzle still hot at rest (`workshop_safety_alert`).
+- Workshop tab: what is about to turn off, and when; beyond three alerts, the others are one click away.
+- History & costs: the change since the same part of the previous period, the cost of the failed jobs, and an optional monthly budget with its notification (`workshop_budget_exceeded`).
+- Settings: export the jobs, the upkeep tasks and the counters as JSON, and import them. A box changed and not saved yet is marked.
+- `workshop.log_job` records a job from an automation.
+- FlashForge, UltiMaker, Prusa Connect and AC Infinity devices are found by themselves.
+- Upkeep: the key numbers filter the tasks. Materials: a button clears the filters, low and empty spools stand out.
+
+### Fixes
+- Settings: deleting a machine no longer clears what was typed in the other boxes.
+
+## 1.9.1 - 2026-12-30
+
+### Performance
+- The JavaScript files of the release are minified: they are about a quarter smaller, so dashboards download and read them faster.
+- **Lighter panel**: it loads only the language shown, instead of carrying the 22 of them: about half less to download. On a slow connection, its first opening may show English for an instant.
+
 ## 1.9.0 - 2026-12-30
 
 Contributed by @damien51 (#35).

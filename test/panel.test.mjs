@@ -655,12 +655,12 @@ test("history filters, cost breakdown, job deletion confirmation and csv escapin
     { ...base, id: "j2", machine: "m3", name: "Bracket", result: "failed", material_unit: "ml", material_g: 50 },
   ];
   const full = el._historyResults().join("");
-  assert.match(full, /Material €1\.50 · Energy €0\.40 · Wear €0\.60/);
+  assert.match(full, /seg-mat" aria-hidden="true"><\/i>Material €1\.50[\s\S]*seg-nrg" aria-hidden="true"><\/i>Energy €0\.40[\s\S]*seg-wear" aria-hidden="true"><\/i>Wear €0\.60/);
   assert.doesNotMatch(full, /Other/);
   assert.match(full, /First layer ok/);
   // Jobs older than the breakdown: apart when there are others, no empty bar when there is nothing else.
   el._view.stats.today = { ...el._view.stats.today, cost: 4, cost_other: 1.5 };
-  assert.match(el._historyResults().join(""), /Wear €0\.60 · Other €1\.50/);
+  assert.match(el._historyResults().join(""), /Wear €0\.60[\s\S]*seg-other" aria-hidden="true"><\/i>Other €1\.50/);
   el._view.stats.today = { ...el._view.stats.today, cost_material: 0, cost_energy: 0, cost_wear: 0, cost_other: 4 };
   assert.doesNotMatch(el._historyResults().join(""), /cost-bar/);
   el._ui.jobResult = "failed";
@@ -802,4 +802,176 @@ test("machine breakdown, add job form, low stock filter and quiet hours settings
   for (const name of ["quiet_start", "quiet_end", "quiet_allow_errors"]) {
     assert.ok(settings.includes(`name="${name}"`), name);
   }
+});
+
+test("safety alerts, dryer automations and fan switch role render cleanly", () => {
+  const el = new Panel();
+  el.hass = { ...mockHass("en"), states: { "fan.atelier": { state: "off" } } };
+  el._view = mockView();
+  el._view.alerts.push(
+    { kind: "safety", reason: "long_pause", machine: "m1", name: "P1S", minutes: 45 },
+    { kind: "safety", reason: "hot_idle", machine: "m1", name: "P1S", temp: 195 },
+  );
+  const alerts = el._alerts();
+  assert.match(alerts, /Paused for 45 min/);
+  assert.match(alerts, /Still hot while idle \(195 °C\)/);
+  assert.equal((alerts.match(/class="alert-row bad"/g) || []).length, 3);
+  const settings = el._settingsTab();
+  for (const name of ["dryer_auto_off", "dryer_humidity", "dryer_max_hours", "pause_alert_min", "hot_idle_temp"]) {
+    assert.ok(settings.includes(`name="${name}"`), name);
+  }
+  el._ui.editMachine = "m2";
+  assert.match(el._machineEditor(el._view.machines[1]), /ws-dl-switch_fan.*fan\.atelier/);
+});
+
+test("auto status strip, trends, failed cost and monthly budget render cleanly", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._view.options.monthly_budget = 20;
+  el._view.auto_status = [
+    { kind: "auto_off", machine: "m1", name: "P1S", minutes: 6, cooling: false },
+    { kind: "extractor", minutes: 3 },
+    { kind: "dryer", machine: "m4", name: "Dryer", minutes: 120, humidity: 15 },
+  ];
+  const strip = el._autoStrip();
+  assert.match(strip, /P1S · Power off in 6 min/);
+  assert.match(strip, /Extractor off in 3 min/);
+  assert.match(strip, /Dryer · Auto-stop ≤ 15 %/);
+  el._ui.period = "month";
+  el._view.stats.month = {
+    ...el._view.stats.month,
+    cost: 15,
+    prev_cost: 10,
+    hours: 6,
+    prev_hours: 4,
+    success_rate: 80,
+    prev_success_rate: 100,
+    failed_cost: 3.5,
+  };
+  const hist = el._historyResults().join("");
+  assert.match(hist, /class="trend warn">\+50 %/);
+  assert.match(hist, /class="trend bad">-20 %/);
+  assert.match(hist, /class="failed-cost">Failed: €3\.50/);
+  assert.match(hist, /class="budget-box"/);
+  assert.match(hist, /75 %/);
+  assert.ok(el._settingsTab().includes('name="monthly_budget"'));
+});
+
+test("backup controls and confirmed import flow work in settings", async () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  const toasts = [];
+  const sent = [];
+  el._toast = (msg) => toasts.push(msg);
+  el._ws = async (msg) => {
+    sent.push(msg);
+    return { jobs: 1, tasks: 0 };
+  };
+  const html = el._settingsTab();
+  for (const attr of ['name="backup_mode"', 'data-action="backup_export"', 'data-action="backup_import"', 'data-change="backup_file"']) {
+    assert.ok(html.includes(attr), attr);
+  }
+  el._change_backup_mode({ value: "replace" });
+  assert.equal(el._ui.backupMode, "replace");
+  const badInput = { files: [{ text: async () => "{" }], value: "bad.json" };
+  await el._change_backup_file(badInput);
+  assert.equal(badInput.value, "");
+  assert.equal(el._confirm, null);
+  assert.equal(toasts.length, 1);
+
+  const backup = { schema: 1, jobs: [{ id: "j1" }], tasks: [] };
+  const okInput = { files: [{ text: async () => JSON.stringify(backup) }], value: "ok.json" };
+  await el._change_backup_file(okInput);
+  assert.equal(okInput.value, "");
+  assert.match(el._confirm.text, /Import 1 jobs and 0 tasks\?/);
+  await el._do_backup_apply({ dataset: { mode: "replace" } });
+  assert.equal(sent.length, 0);
+  el._do_confirm();
+  await flushPanel();
+  assert.equal(sent.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent[0])), { type: "workshop/backup", op: "import", mode: "replace", backup });
+  assert.equal(el._confirm, null);
+  assert.equal(el._pendingBackup, null);
+  assert.match(toasts.at(-1), /Imported 1 jobs and 0 tasks/);
+});
+
+test("new integrations resolve their labels and extractor drawing", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  for (const [domain, label] of [
+    ["flashforge", "FlashForge"],
+    ["flashforge_adventurer_5", "FlashForge"],
+    ["ultimaker", "UltiMaker"],
+    ["prusa_connect", "Prusa Connect"],
+    ["ac_infinity", "AC Infinity"],
+  ]) {
+    assert.equal(el._integration({ manual: false, integration: domain }), label, domain);
+  }
+  assert.equal(drawingKey({ kind: "extractor", integration: "ac_infinity", model: "CLOUDLINE T6" }), "cloudline");
+});
+
+test("ui/ux polish: alert collapse, clickable upkeep kpis, low-stock cues and clean labels", () => {
+  const el = new Panel();
+  el.hass = mockHass("en");
+  el._view = mockView();
+  el._view.alerts = [
+    { kind: "machine", machine: "m1", name: "P1S", state: "error", text: "A" },
+    { kind: "machine", machine: "m2", name: "L1", state: "error", text: "B" },
+    { kind: "machine", machine: "m3", name: "R1", state: "error", text: "C" },
+    { kind: "task", machine: "m1", name: "P1S", key: "lubricate_rails" },
+  ];
+  const collapsed = el._alerts();
+  assert.equal((collapsed.match(/class="alert-row /g) || []).length, 3);
+  assert.match(collapsed, /data-action="alerts_toggle" aria-expanded="false">\+1 more alert</);
+  el._do_alerts_toggle();
+  const expanded = el._alerts();
+  assert.equal((expanded.match(/class="alert-row /g) || []).length, 4);
+  assert.match(expanded, /aria-expanded="true">Show fewer</);
+
+  const dup = el._compactRow({ ...el._view.machines[0], name: "K1 Max", model: "K1 Max" });
+  assert.equal((dup.match(/K1 Max/g) || []).length, 1);
+
+  const fullCard = el._fullCard(el._view.machines[0]);
+  assert.ok(fullCard.indexOf('class="tiles"') < fullCard.indexOf("card-actions"));
+
+  el._view.auto_status = [
+    { kind: "auto_off", machine: "m1", name: "P1S", minutes: 6, cooling: false },
+    { kind: "extractor", minutes: 3 },
+    { kind: "dryer", machine: "m4", name: "Dryer", minutes: 120, humidity: 15 },
+  ];
+  assert.equal((el._autoStrip().match(/<svg /g) || []).length, 3);
+
+  el._ui.period = "month";
+  el._view.options.monthly_budget = 20;
+  el._view.stats.month = { ...el._view.stats.month, cost: 10 };
+  el._view.jobs = [
+    { ...el._view.jobs[0], id: "j1", machine: "m1", end: "2026-12-19T10:00:00+00:00" },
+    { ...el._view.jobs[0], id: "j2", machine: "m2", end: "2026-12-19T11:00:00+00:00" },
+  ];
+  const hist = el._historyResults().join("");
+  assert.match(hist, />Monthly budget</);
+  assert.doesNotMatch(hist, /0 = off/);
+  assert.match(hist, /1 job · /);
+
+  el._view.tasks = [
+    { ...el._view.tasks[0], id: "t1", state: "overdue" },
+    { ...el._view.tasks[0], id: "t2", state: "ok" },
+  ];
+  const upkeepAll = el._upkeepTab();
+  assert.match(upkeepAll, /data-action="upkeep_state" data-state="overdue"/);
+  assert.equal((upkeepAll.match(/class="task"/g) || []).length, 2);
+  el._do_upkeep_state({ dataset: { state: "overdue" } });
+  assert.equal((el._upkeepTab().match(/class="task"/g) || []).length, 1);
+
+  assert.match(el._materialsTab(), /data-low="1"/);
+  el._ui.search = "PETG";
+  assert.match(el._materialsTab(), /data-action="materials_reset">Reset</);
+  el._do_materials_reset();
+  assert.equal(el._ui.search, "");
+
+  const settings = el._settingsTab();
+  assert.match(settings, /<h3 class="subhead">Safety<\/h3>/);
+  assert.match(settings, /class="row wrap end"><button type="button" class="btn small" data-action="backup_export"/);
 });

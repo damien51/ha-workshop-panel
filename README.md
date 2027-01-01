@@ -12,6 +12,9 @@
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/custom_components/workshop/brand/icon.png" alt="Workshop" width="120"></p>
 
+<p align="center">💛 <b>Free and open source.</b> Support my work with a coffee or a <a href="https://github.com/juju35/ha-workshop-panel">star on GitHub ⭐</a><br>
+<a href="https://buymeacoffee.com/julienstep9"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="36"></a></p>
+
 <p align="center">
   <a href="https://bambulab.com"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/bambu_lab.png" alt="Bambu Lab" height="48"></a>&nbsp;&nbsp;
   <a href="https://octoprint.org"><img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/octoprint.png" alt="OctoPrint" height="48"></a>&nbsp;&nbsp;
@@ -29,7 +32,7 @@
 
 A Home Assistant integration with a **sidebar panel for the maker's workshop**: 3D printers, resin printers, lasers, CNC routers, filament dryers and extractors on one page — what runs and when it ends, the spools loaded in each machine and the stock, today's jobs, what each job cost, the upkeep each machine needs, and notifications and automations around them (plug off once cooled down, extraction with the laser).
 
-Machines of the integrations you already use are **found by themselves** (Bambu Lab, OctoPrint, Klipper through Moonraker, PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, Dremel, xTool); any other machine — a diode laser on a smart plug, a CNC, a dryer — is **built from its entities** in the Settings tab. Each machine is drawn as itself: the 3D printers with the drawings of [ha-3d-printer-card](https://github.com/juju35/ha-3d-printer-card), the resin printers, lasers, CNC, dryers and extractors by brand and model, animated while they work.
+Machines of the integrations you already use are **found by themselves** (Bambu Lab, OctoPrint, Klipper through Moonraker, PrusaLink, Creality, Snapmaker, Elegoo, Anycubic, FlashForge, UltiMaker, Prusa Connect, Dremel, xTool, AC Infinity); any other machine — a diode laser on a smart plug, a CNC, a dryer — is **built from its entities** in the Settings tab. Each machine is drawn as itself: the 3D printers with the drawings of [ha-3d-printer-card](https://github.com/juju35/ha-3d-printer-card), the resin printers, lasers, CNC, dryers and extractors by brand and model, animated while they work.
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-workshop-panel&category=integration)
 
@@ -74,6 +77,8 @@ Upkeep tasks per machine, due after hours of use, a number of jobs or days: how 
 ### Settings tab
 The machines found (shown or hidden, renamed, another kind, brand, model or drawing, the entity of a role), machines added from their entities, the material sources, the prices, the notifications, the automations and the display options (**Header on phones**: Normal, or Tall, 118 px with the machines under the title).
 
+The **Backup** box exports the jobs, the upkeep tasks and the counters as a JSON file, and imports it: merged with what is there, or in its place.
+
 ### Sidebar badge
 The sidebar item shows the number of alerts (red), else of machines running.
 
@@ -90,7 +95,11 @@ The sidebar item shows the number of alerts (red), else of machines running.
 | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/elegoo.png" alt="" width="16"> [Elegoo](https://github.com/danielcherubini/elegoo-homeassistant) | FDM and resin printers (a Saturn, Mars or Jupiter is a resin printer) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/anycubic.png" alt="" width="16"> [Anycubic](https://github.com/WaresWichall/hass-anycubic_cloud) | Printers and ACE slots |
 | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/dremel.png" alt="" width="16"> [Dremel 3D Printer](https://www.home-assistant.io/integrations/dremel_3d_printer/) | Printer state, job, progress, temperatures |
+| [FlashForge](https://github.com/joseffallman/hass_flashforge) (also [Adventurer 5M](https://github.com/ghosttypes/ff-5mp-hass)) | Printer state, job, progress, temperatures |
+| [UltiMaker](https://github.com/jellespijker/home-assistant-ultimaker) | Printer state, job, progress, temperatures |
+| [Prusa Connect](https://github.com/prusa3d/prusa-connect-homeassistant) (on-premise) | Printer state, job, progress, temperatures |
 | [xTool](https://github.com/jmassardo/xtool-hcas) | Laser state |
+| [AC Infinity](https://github.com/dalinicus/homeassistant-acinfinity) | Extractor: temperature and humidity; choose what turns it on in Settings |
 | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/spoolman.png" alt="" width="16"> [Spoolman](https://github.com/Disane87/spoolman-homeassistant) | Spools in stock: name, vendor, material, colour, what is left, price, location |
 | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/filament_manager.png" alt="" width="16"> [Filament Manager](https://github.com/cgradl/filament-manager) | Spools of its `spools` lists |
 | <img src="https://raw.githubusercontent.com/juju35/ha-workshop-panel/main/images/spooltracker.png" alt="" width="16"> [HA Filament SpoolTracker](https://github.com/Alex-HA-Add-ons/HA-Filament-SpoolTracker) | Spools of the app: name, material, colour, what is left, the printer they are loaded on (the percentage for the active spool only; no vendor nor price) |
@@ -148,6 +157,11 @@ Everything is set in the panel's **Settings** tab (stored in the integration's o
 | Nozzles and bed under (°C) / After the end (min) | 50 / 10 | When the plug is turned off |
 | Extractors with the laser and enclosed prints | off | Runs the extractors while a laser (or a machine marked « run the extractors ») works |
 | Stop after (min) | 5 | Extraction after the end |
+| Turn dryers off automatically | off | Turns a dryer's plug off once its humidity sensor reads the target, or after the safety time |
+| Target humidity (%) / Safety timeout (h) | 15 / 6 | When a dryer is turned off; 0 turns either one off |
+| Paused too long alert (min) | 0 (off) | Alerts once a job has been paused for that long |
+| Hot while idle alert (°C) | 0 (off) | Alerts when a nozzle is still this hot after 5 minutes at rest |
+| Monthly budget | 0 (off) | Shows a bar in History & costs (this month) and notifies once a month when it is reached |
 | Start extractors above air quality | 0 (off) | Also runs the extractors, when they follow the machines, while an air quality sensor of a machine reads this value or more |
 | Illustrated top bar | shown | Shown, hidden |
 | Badge in the sidebar | on | Count on the sidebar item |
@@ -172,11 +186,14 @@ For administrators, automations and scripts.
 |---|---|
 | `workshop.mark_task_done` | `task`: the id of the upkeep task (`task_id` of the event below) |
 | `workshop.machine_action` | `machine`: the id of the machine (`machine_id` of the events below); `action`: `pause`, `resume`, `stop`, `light`, `power_on` or `power_off` |
+| `workshop.log_job` | `machine` and `name`; optional: `result` (`finished`, `failed` or `cancelled`), `duration_min`, `material_g`, `energy_kwh`, `cost`, `note` |
 
 ### Events
 | Event | When | Data |
 |---|---|---|
 | `workshop_job_finished`, `workshop_job_failed` | A job ends | `machine_id`, `machine_name`, `job_id`, `job_name`, `duration_s`, `material_g`, `material_unit`, `energy_kwh`, `cost`, `result` |
+| `workshop_safety_alert` | A job paused too long, or a nozzle hot at rest | `machine_id`, `machine_name`, `reason` (`long_pause` or `hot_idle`), `minutes` or `temp` |
+| `workshop_budget_exceeded` | The month's cost reaches the budget | `month`, `cost`, `budget`, `currency` |
 | `workshop_upkeep_due` | An upkeep task becomes overdue | `task_id`, `machine_id`, `machine_name`, `task_name` |
 
 ### Diagnostics
